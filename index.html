@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f8f4" />
+    <meta name="description" content="StockLens——家庭智能食材管家" />
+    <title>StockLens · 智能食材管家</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="主导航">
+        <button class="brand" data-nav="overview" aria-label="返回今日概览">
+          <span class="brand-mark" data-icon="leaf"></span>
+          <span class="brand-copy"><strong>StockLens</strong><small>SMART PANTRY</small></span>
+        </button>
+
+        <nav class="side-nav">
+          <p class="nav-label">菜单</p>
+          <button class="nav-item active" data-nav="overview"><span data-icon="home"></span><span>今日概览</span></button>
+          <button class="nav-item" data-nav="inventory"><span data-icon="package"></span><span>智能库存</span><b id="inventory-badge">12</b></button>
+          <button class="nav-item" data-nav="recipes"><span data-icon="sparkles"></span><span>食谱灵感</span></button>
+          <button class="nav-item" data-nav="family"><span data-icon="users"></span><span>家庭偏好</span></button>
+        </nav>
+
+        <div class="sidebar-spacer"></div>
+        <div class="device-card">
+          <div class="device-card-top">
+            <span class="camera-dot"><span></span></span>
+            <span><strong>冰箱摄像头</strong><small>在线 · 刚刚同步</small></span>
+            <span data-icon="more"></span>
+          </div>
+          <div class="device-visual" aria-hidden="true">
+            <span data-icon="camera"></span>
+            <i class="scan-line"></i>
+          </div>
+        </div>
+
+        <div class="profile-mini">
+          <div class="avatar">N</div>
+          <span><strong id="sidebar-family-name">Nick 的家</strong><small id="sidebar-family-meta">4 位成员</small></span>
+          <button class="icon-button subtle" data-nav="family" aria-label="家庭设置"><span data-icon="settings"></span></button>
+        </div>
+      </aside>
+
+      <div class="main-column">
+        <header class="topbar">
+          <button class="mobile-brand brand" data-nav="overview" aria-label="返回今日概览">
+            <span class="brand-mark" data-icon="leaf"></span><strong>StockLens</strong>
+          </button>
+          <div class="search-box">
+            <span data-icon="search"></span>
+            <input id="global-search" type="search" placeholder="搜索食材或食谱…" autocomplete="off" />
+            <kbd>⌘ K</kbd>
+          </div>
+          <div class="top-actions">
+            <button class="icon-button notification-button" id="notification-button" aria-label="查看提醒">
+              <span data-icon="bell"></span><i id="notification-dot"></i>
+            </button>
+            <button class="top-avatar" data-nav="family" aria-label="家庭偏好">N</button>
+          </div>
+        </header>
+
+        <main id="page-content" tabindex="-1"></main>
+      </div>
+
+      <nav class="mobile-nav" aria-label="移动端主导航">
+        <button class="active" data-nav="overview"><span data-icon="home"></span><small>首页</small></button>
+        <button data-nav="inventory"><span data-icon="package"></span><small>库存</small></button>
+        <button class="scan-fab" data-action="open-scanner" aria-label="扫描冰箱"><span data-icon="scan"></span></button>
+        <button data-nav="recipes"><span data-icon="sparkles"></span><small>食谱</small></button>
+        <button data-nav="family"><span data-icon="users"></span><small>家庭</small></button>
+      </nav>
+    </div>
+
+    <div id="overlay-root"></div>
+    <div id="toast-root" class="toast-root" aria-live="polite"></div>
+    <script src="app.js"></script>
+  </body>
+</html>
