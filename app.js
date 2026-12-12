@@ -172,8 +172,10 @@ function renderOverview() {
   const expiring = sorted.filter(i => daysUntil(i.expiry) <= 3).slice(0,3);
   const urgentCount = state.inventory.filter(i => daysUntil(i.expiry) <= 3).length;
   return `<section class="page">
-    ${pageHeading('StockLens · Today', `早上好，${escapeHtml(state.family.name.replace(' 的家',''))} 👋`, '查看库存、临期提醒和今天的食谱。',
-      `<button class="button secondary" data-action="manual-add" aria-label="手动添加食材">${icon('plus')}<span>手动添加</span></button><button class="button primary" data-action="open-scanner" aria-label="识别食材">${icon('scan')}<span>识别食材</span></button>`)}
+    <div class="kitchen-banner">
+      ${pageHeading('StockLens', `${escapeHtml(state.family.name)} · 今日概览`, '库存、临期提醒和今日食谱',
+        `<button class="button secondary" data-action="manual-add" aria-label="手动添加食材">${icon('plus')}<span>手动添加</span></button><button class="button primary" data-action="open-scanner" aria-label="识别食材">${icon('scan')}<span>识别食材</span></button>`)}
+    </div>
     <div class="stats-grid">
       <article class="stat-card"><span class="icon-wrap">${icon('package')}</span><strong class="stat-value">${state.inventory.length}<small>种</small></strong><p class="stat-label">当前食材</p></article>
       <article class="stat-card"><span class="icon-wrap orange">${icon('alert')}</span><strong class="stat-value">${urgentCount}<small>种</small></strong><p class="stat-label">3 天内到期</p><p class="stat-trend" style="color:#b56a2d">建议优先使用</p></article>
@@ -268,7 +270,7 @@ function showOnboarding() {
     <div class="onboarding-fields"><div class="field"><label for="setup-name">家庭名称</label><input id="setup-name" value="${escapeHtml(state.family.name)}" /></div><div class="field"><label>家庭人数</label><div class="stepper"><button data-action="member-minus">−</button><strong id="member-count">${state.family.members}</strong><button data-action="member-plus">＋</button></div></div><div class="field"><label>常用口味（可多选）</label><div class="preference-grid">${preferenceOptions.map(([n,e])=>`<button class="preference-option ${prefs.includes(n)?'active':''}" data-action="toggle-preference" data-value="${n}" data-emoji="${e}"><i>✓</i><span>${n}</span></button>`).join('')}</div></div></div>
     <div class="field"><label for="setup-allergies">过敏与饮食禁忌</label><input id="setup-allergies" value="${escapeHtml(state.family.allergies || '')}" placeholder="用逗号分开，例如牛奶、鸡蛋" /></div>
     <div class="setup-actions"><button class="text-button" data-action="skip-onboarding">稍后设置</button><button class="button primary" data-action="onboarding-next">保存并进入</button></div>`;
-  openOverlay(`<div class="onboarding" role="dialog" aria-modal="true" aria-label="家庭设置"><div class="onboarding-art"><div class="brand"><span class="brand-mark brand-camera" aria-hidden="true"></span><span class="brand-copy"><strong>StockLens</strong><small>SMART PANTRY</small></span></div><div class="art-copy"><h2>看得见库存，<br>想得到下一餐。</h2><p></p></div></div><div class="onboarding-form">${content}</div></div>`,true);
+  openOverlay(`<div class="onboarding" role="dialog" aria-modal="true" aria-label="家庭设置"><div class="onboarding-art"><div class="brand"><span class="brand-mark brand-sensor" aria-hidden="true"></span><span class="brand-copy"><strong>StockLens</strong><small>SMART PANTRY</small></span></div><div class="art-copy"><h2>看得见库存，<br>想得到下一餐。</h2><p></p></div></div><div class="onboarding-form">${content}</div></div>`,true);
 }
 
 function showNotifications() {
@@ -295,7 +297,7 @@ function recipeDetail(id, cooking=false) {
   const ingredients = recipe.ingredients.map(([name,qty,unit]) =>
     `<li><span>${name}</span><b>${recipeQuantity(qty,unit)} ${unit}</b></li>`).join('');
   openOverlay(`<aside class="drawer recipe-tutorial" role="dialog" aria-modal="true" aria-label="${recipe.name}">
-    <button class="close-button tutorial-close" aria-label="关闭教程" data-action="close-overlay">${icon('x')}</button>${recipePhoto(recipe,'tutorial-photo')}${recipe.image ? `<p class="tutorial-credit"><a href="https://commons.wikimedia.org/wiki/File:Avocado_Toast_with_Boiled_Eggs_%26_Berry_Seed_Bowl.jpg" target="_blank" rel="noopener">照片：Sannidhishetty</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>` : ''}
+    <button class="close-button tutorial-close" aria-label="关闭教程" data-action="close-overlay">${icon('x')}</button>${recipePhoto(recipe,'tutorial-photo')}${recipePhotoCredit(recipe)}
     <h2>${recipe.name}</h2><p>${recipe.desc}</p><p>${recipe.time} 分钟 · ${state.family.members} 人份 · ${recipe.tags.join(' · ')}</p>
     <h3>备料用量</h3><ul class="tutorial-ingredients">${ingredients}</ul><h3>${cooking ? '正在烹饪' : '烹饪步骤'}</h3>
     <ol class="tutorial-steps">${recipe.steps.map(step=>`<li>${step}</li>`).join('')}</ol>

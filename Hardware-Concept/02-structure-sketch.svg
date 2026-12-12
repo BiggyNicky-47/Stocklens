@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1000" viewBox="0 0 1440 1000" role="img" aria-labelledby="title">
+  <title id="title">StockLens 厨棱 CAM S1 结构草图</title>
+  <defs>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#dfe9df" stroke-width="1"/></pattern>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="m1 1 6 3-6 3" fill="none" stroke="#426e59"/></marker>
+    <style>
+      text{font-family:'Segoe UI','Microsoft YaHei UI','Microsoft YaHei',sans-serif;fill:#193a2d}
+      .heading{font-weight:700;font-size:22px}
+      .sub{font-weight:650;font-size:16px}
+      .caption{font-size:14px;fill:#496a5a}
+      .tiny{font-size:12px;fill:#496a5a}
+      .dimension{stroke:#426e59;stroke-width:1.2;fill:none}
+      .guide{stroke:#789786;stroke-width:1.1;stroke-dasharray:5 5;fill:none}
+      .edge{stroke:#315c48;stroke-width:1.5;fill:none}
+      .layer{stroke:#355e4c;stroke-width:1.55;stroke-linejoin:round}
+      .lead{stroke:#547664;stroke-width:1.15;fill:none}
+    </style>
+    <g id="front">
+      <rect width="52" height="32" rx="6.6" fill="#f9fbf4" stroke="#315c48" stroke-width=".34"/>
+      <rect x=".6" y=".6" width="50.8" height="30.8" rx="6" fill="none" stroke="#b2c6b7" stroke-width=".22"/>
+      <rect x="6" y="8" width="31" height="16" rx="4.15" fill="#d9e7dc" stroke="#315c48" stroke-width=".26"/>
+      <path d="M9 9.1h25m-25 13.8h25" fill="none" stroke="#789786" stroke-width=".18"/>
+      <circle cx="14" cy="16" r="5.4" fill="#abc4b3" stroke="#315c48" stroke-width=".25"/>
+      <circle cx="14" cy="16" r="4.35" fill="#6a8d7b" stroke="#315c48" stroke-width=".25"/>
+      <circle cx="14" cy="16" r="2.45" fill="#365f50"/>
+      <circle cx="14" cy="5.9" r=".53" fill="#53a378" stroke="#315c48" stroke-width=".12"/>
+      <text x="6.2" y="27.7" font-size="2.1" font-weight="650">StockLens</text>
+      <text x="46.3" y="27.7" text-anchor="end" font-size="1.7" font-weight="700">S1</text>
+    </g>
+    <g id="plate">
+      <rect x="-6" y="-7" width="12" height="14" rx="2.9" fill="#527d67" stroke="#315c48" stroke-width=".25"/>
+      <path d="M-4 0h2.75m-2.75-1h2.75m-2.75 2h2.75m2.6-1.6-.65.6.65.6" fill="none" stroke="#d4e7d9" stroke-width=".22" stroke-linecap="round"/>
+    </g>
+  </defs>
+
+  <rect width="1440" height="1000" fill="#f7f9f3"/>
+  <text x="60" y="65" font-size="20" font-weight="650">StockLens 厨棱</text>
+  <text x="1380" y="65" text-anchor="end" class="caption" letter-spacing="2">CAM S1 / CONCEPT STUDY</text>
+  <text x="59" y="125" font-size="45" font-weight="700">结构草图</text>
+  <text x="1380" y="122" text-anchor="end" class="caption">单位 mm · 概念尺寸</text>
+
+  <rect x="60" y="160" width="655" height="749" rx="22" fill="#fbfcf8" stroke="#d1ded2"/>
+  <rect x="735" y="160" width="645" height="749" rx="22" fill="#fbfcf8" stroke="#d1ded2"/>
+  <text x="89" y="207" class="heading">外形、遮片与安装</text>
+  <text x="764" y="207" class="heading">爆炸草图与主要部件</text>
+
+  <rect x="89" y="232" width="597" height="272" rx="12" fill="url(#grid)" stroke="#e1e9df"/>
+  <g transform="translate(151 287) scale(5)"><use href="#front"/><use href="#plate" x="29" y="16"/></g>
+  <path d="M151 284v-27m260 27v-27" class="dimension"/>
+  <path d="M151 264h260" class="dimension" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <rect x="266" y="249" width="30" height="21" fill="#fbfcf8"/>
+  <text x="281" y="265" text-anchor="middle" class="caption">52</text>
+  <path d="M148 287h-34m34 160h-34" class="dimension"/>
+  <path d="M120 287v160" class="dimension" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <rect x="107" y="354" width="27" height="24" fill="#fbfcf8"/>
+  <text x="120" y="371" class="caption" text-anchor="middle">32</text>
+  <text x="281" y="480" class="caption" text-anchor="middle">正视 · 遮片打开</text>
+  <path d="M527 287h58q35 0 35 27v106q0 27-35 27h-58z" fill="#e4eee3" stroke="#315c48" stroke-width="1.7"/>
+  <path d="M535 289v156m76-141v126" fill="none" stroke="#789786" stroke-width="1.2"/>
+  <rect x="620" y="314" width="15" height="106" rx="4" fill="#7c9e89" stroke="#315c48" stroke-width="1.4"/>
+  <path d="M525 287v-24m95 46v-46m15 46v-64" class="dimension"/>
+  <path d="M525 271h95m-95-24h110" class="dimension" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <rect x="558" y="258" width="27" height="20" fill="#fbfcf8"/>
+  <rect x="567" y="237" width="27" height="18" fill="#fbfcf8"/>
+  <text x="571" y="273" class="tiny" text-anchor="middle">19</text>
+  <text x="580" y="250" class="tiny" text-anchor="middle">22</text>
+  <text x="581" y="480" class="caption" text-anchor="middle">侧视 · 含底座</text>
+
+  <line x1="89" y1="531" x2="686" y2="531" stroke="#dedfe0"/>
+  <text x="89" y="564" class="sub">物理遮片</text>
+  <g transform="translate(124 588) scale(3.7)"><use href="#front"/><use href="#plate" x="29" y="16"/></g>
+  <g transform="translate(454 588) scale(3.7)"><use href="#front"/><use href="#plate" x="14" y="16"/><circle cx="14" cy="5.9" r=".59" fill="#f9fbf4" stroke="#8fac9b" stroke-width=".12"/></g>
+  <path d="M432 649h-95" class="dimension" marker-end="url(#arrow)"/>
+  <text x="385" y="638" class="tiny" text-anchor="middle">向左关闭 · 行程约 15</text>
+  <text x="220" y="732" class="caption" text-anchor="middle">打开 · 镜头露出</text>
+  <text x="550" y="732" class="caption" text-anchor="middle">关闭 · 遮住镜头</text>
+
+  <line x1="89" y1="755" x2="686" y2="755" stroke="#dedfe0"/>
+  <text x="89" y="790" class="sub">磁吸安装示意</text>
+  <path d="M234 800h13v75h-13Z" fill="#c8d9cd" stroke="#426e59"/>
+  <path d="m237 809 7-7m-7 20 7-7m-7 20 7-7m-7 20 7-7m-7 20 7-7m-7 20 7-7" stroke="#7d9b8a" fill="none"/>
+  <rect x="226" y="811" width="8" height="53" rx="2" fill="#68907a" stroke="#315c48"/>
+  <rect x="177" y="805" width="49" height="64" rx="12" fill="#eef3e8" stroke="#315c48" stroke-width="1.4"/>
+  <path d="M177 826h-4v23h4m23 20v10" fill="none" stroke="#315c48" stroke-width="2" stroke-linecap="round"/>
+  <path d="M253 840h82" class="lead" marker-end="url(#arrow)"/>
+  <text x="354" y="835" class="caption">吸附在可磁吸钢面</text>
+  <text x="354" y="861" class="caption">可取下本体清洁 · 底部 USB-C 常供电</text>
+
+  <rect x="764" y="232" width="587" height="650" rx="12" fill="url(#grid)" stroke="#e1e9df"/>
+  <path d="M845 298v474m208-474v474" class="guide"/>
+  <path d="M918 261v535" class="guide" marker-end="url(#arrow)"/>
+
+  <g transform="translate(802 279)">
+    <path d="M33 1h177q13 0 24 6l32 24q9 7 2 14l-13 9q-9 7-23 7H57q-14 0-26-8L5 32q-8-7 0-14L21 5q5-4 12-4Z" fill="#dbe8da" class="layer"/>
+    <path d="M6 22q-8 7 1 15l27 21q11 8 23 8h175q12 0 22-7l15-10q5-4 4-11" fill="none" class="layer"/>
+    <path d="M40 13h105q8 0 15 4l24 18q4 4-2 9l-7 5H66q-7 0-11-4L30 26q-4-4 1-8Z" fill="#567965" class="layer"/>
+    <ellipse cx="68" cy="30" rx="18" ry="9" fill="#f5faf0" stroke="#315c48" stroke-width="1.3"/>
+    <path d="M111 18h31l30 21h-33z" fill="#83a793" stroke="#315c48" stroke-width="1"/>
+    <ellipse cx="55" cy="10" rx="3.5" ry="1.7" fill="#468665"/>
+  </g>
+  <path d="M1063 302h44l18-12h25" class="lead"/>
+  <circle cx="1063" cy="302" r="2.7" fill="#426e59"/>
+  <text x="1156" y="287" class="sub">前壳与遮片</text>
+  <text x="1156" y="311" class="tiny">滑轨双端定位 · 独立导光点</text>
+
+  <g transform="translate(852 380)">
+    <path d="M10 12h58l24 16-17 14H23L1 27Z" class="layer" fill="#8bb09a"/>
+    <path d="M1 27v9l22 16h52l17-14V28" class="layer" fill="#6f9680"/>
+    <path d="M23 42v10m52-10v10" class="edge"/>
+    <path d="M20 17V7c0-10 47-10 47 0v14" class="layer" fill="#365d4f"/>
+    <ellipse cx="43.5" cy="7" rx="23.5" ry="9.5" fill="#203d35" class="layer"/>
+    <ellipse cx="43.5" cy="7" rx="13.5" ry="5.9" fill="#6b958d" stroke="#14372a" stroke-width="1.4"/>
+    <path d="M82 37q36 3 72 31" class="guide"/>
+  </g>
+  <path d="M945 408h84l30-18h91" class="lead"/>
+  <circle cx="945" cy="408" r="2.7" fill="#426e59"/>
+  <text x="1156" y="386" class="sub">广角镜头模组</text>
+  <text x="1156" y="410" class="tiny">软排线连接主控板</text>
+
+  <g transform="translate(816 470)">
+    <path d="M30 2h165l46 33-24 19H49L4 21Z" fill="#9cbcaa" class="layer"/>
+    <path d="M49 32l21-17h36l26 17-19 15H71Z" fill="#3e6c55" class="layer"/>
+    <path d="M133 11h45l28 19h-43m-9 9h55" fill="none" stroke="#e4f0df" stroke-width="1.3"/>
+    <path d="M151 49l9-9h26l11 9-8 7h-27z" fill="#cedbd2" class="layer"/>
+    <ellipse cx="26" cy="20" rx="4.5" ry="2.4" fill="#f5faf0" stroke="#315c48"/>
+    <ellipse cx="211" cy="35" rx="4.5" ry="2.4" fill="#f5faf0" stroke="#315c48"/>
+  </g>
+  <path d="M1056 503h48l21-15h25" class="lead"/>
+  <circle cx="1056" cy="503" r="2.7" fill="#426e59"/>
+  <text x="1156" y="484" class="sub">主控板</text>
+  <text x="1156" y="508" class="tiny">BLE 天线 · USB-C 供电座</text>
+
+  <g transform="translate(802 575)">
+    <path d="M31 0h182q10 0 19 6l36 27q9 7-1 15l-14 9q-8 5-24 5H57q-14 0-25-6L5 34Q-5 25 4 17L19 5q5-5 12-5Z" class="layer" fill="#dfeadd"/>
+    <path d="M6 26v13q0 5 7 10l22 16q9 8 24 8h170q16 0 23-5l15-11q5-5 5-9v-9" class="layer" fill="#b6cbb9"/>
+    <path d="M34 9h176q11 0 16 4l35 26-13 9q-6 5-19 5H58q-12 0-20-5L12 27z" class="edge"/>
+    <path d="M152 59h36q5 0 5 3t-5 3h-36q-5 0-5-3t5-3Z" fill="#4a725d"/>
+    <path d="M34 22h17m-8-5v10m190 15h17m-8-5v10" fill="none" stroke="#7e9f88"/>
+  </g>
+  <path d="M1063 610h40l22-21h25" class="lead"/>
+  <circle cx="1063" cy="610" r="2.7" fill="#426e59"/>
+  <text x="1156" y="585" class="sub">后壳</text>
+  <text x="1156" y="609" class="tiny">后侧固定座 · 底部电源开口</text>
+
+  <g transform="translate(832 692)">
+    <path d="M29 0h144l42 30-19 15H50L5 16Z" fill="#7d9f8a" class="layer"/>
+    <path d="M5 16v9l45 29h146l19-14V30l-19 15H50z" fill="#5a826c" class="layer"/>
+    <ellipse cx="109" cy="23" rx="48" ry="13" fill="#5e826f" stroke="#c2d5c8" stroke-width="1.5"/>
+    <ellipse cx="109" cy="23" rx="32" ry="7" fill="#89a995"/>
+    <path d="M50 45v8m146-8v8" class="edge"/>
+  </g>
+  <path d="M1048 723h55l22-17h25" class="lead"/>
+  <circle cx="1048" cy="723" r="2.7" fill="#426e59"/>
+  <text x="1156" y="702" class="sub">磁吸薄底座</text>
+  <text x="1156" y="726" class="tiny">磁体包覆 · 接触面防滑</text>
+
+  <path d="M798 805h523" stroke="#c7d8ca"/>
+  <text x="798" y="836" class="caption">装配顺序由上至下</text>
+  <text x="798" y="859" class="tiny">底座与机身连接、走线空间及遮片联动需在样机上验证</text>
+
+  <line x1="60" y1="936" x2="1380" y2="936" stroke="#d4e0d4"/>
+  <text x="60" y="967" class="caption">首轮设定采用冰箱附近的可磁吸钢面安装，USB-C 常供电。</text>
+  <text x="1380" y="967" text-anchor="end" class="caption">机身 52 × 32 × 19 · 含底座总深约 22</text>
+</svg>

@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="930" viewBox="0 0 1440 930" role="img" aria-labelledby="title">
+<title id="title">CAM S1 更新结构草图 · 材料与装配关系</title>
+<defs>
+ <linearGradient id="alum" x2="0" y2="1"><stop stop-color="#dfe0d5"/><stop offset="1" stop-color="#a8ad9e"/></linearGradient>
+ <linearGradient id="green" x2="0" y2="1"><stop stop-color="#648575"/><stop offset="1" stop-color="#34594c"/></linearGradient>
+ <pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#37483e" stroke-width=".7"/></pattern>
+ <marker id="head" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto-start-reverse" viewBox="0 0 6 6"><path d="m.6 .7 4.4 2.3L.6 5.3" fill="none" stroke="#afc5b4"/></marker>
+ <style>
+  text{font-family:'Segoe UI','Microsoft YaHei',sans-serif;fill:#f0f0e6}
+  .over{font-size:14px;letter-spacing:2px;fill:#a8c0ae}
+  .h{font-size:25px;font-weight:650}
+  .label{font-size:19px;font-weight:650}
+  .sub{font-size:15px;fill:#b8cbc0}
+  .line{fill:none;stroke:#8da897;stroke-width:1.35}
+  .dash{fill:none;stroke:#7e9d8b;stroke-width:1.1;stroke-dasharray:4 6}
+  .shape{stroke:#94a698;stroke-width:1.35;stroke-linejoin:round}
+ </style>
+ <path id="plate" d="M56 0h235q22 0 44 13l71 47q14 10 1 19l-39 23q-9 6-24 6H108q-19 0-37-11L8 54q-15-10 2-20L40 6q7-6 16-6Z"/>
+ <path id="plateEdge" d="M3 45v9q1 7 9 13l59 38q18 11 37 11h236q15 0 24-6l39-23q6-5 6-14v-3"/>
+ <g id="face">
+  <rect x="0" y="0" width="260" height="160" rx="17" fill="url(#alum)" class="shape"/>
+  <rect x="29" y="40" width="158" height="80" rx="12" fill="#263830" stroke="#789486"/>
+  <circle cx="70" cy="80" r="25" fill="#182825" stroke="#8ca39b" stroke-width="1.3"/>
+  <circle cx="70" cy="80" r="17" fill="#335556" stroke="#a0bbb2" stroke-width="1.1"/>
+  <circle cx="70" cy="80" r="9" fill="#182825"/>
+  <circle cx="70" cy="29" r="2.8" fill="#92d3ad"/>
+  <path d="M101 46h77m-77 68h77" class="dash"/>
+  <text x="30" y="140" font-size="11" style="fill:#324439">StockLens</text>
+  <text x="228" y="140" font-size="10" style="fill:#324439">S1</text>
+ </g>
+ <g id="shutter">
+  <rect x="-30" y="-35" width="60" height="70" rx="8" fill="url(#green)" stroke="#a5bcac" stroke-width="1.2"/>
+  <path d="M-19-4h14m-14 4h14m-14 4h14m21-7-4 3 4 3" fill="none" stroke="#b1cab9" stroke-width="1.2" stroke-linecap="round"/>
+ </g>
+</defs>
+<rect width="1440" height="930" fill="#1c2621"/>
+<path d="M64 95h1312m-1312 771h1312" stroke="#637d6d" stroke-width="1"/>
+<text x="64" y="67" font-size="22" font-weight="650">StockLens 厨棱</text>
+<text x="1376" y="67" text-anchor="end" class="over">CAM S1 / MATERIAL ARCHITECTURE</text>
+<text x="64" y="156" font-size="45" font-weight="650">材质结构草图</text>
+<text x="1376" y="151" text-anchor="end" class="sub">概念尺寸 · mm</text>
+
+<rect x="64" y="188" width="488" height="650" rx="12" fill="url(#grid)" stroke="#466253"/>
+<rect x="576" y="188" width="800" height="650" rx="12" fill="url(#grid)" stroke="#466253"/>
+<text x="90" y="232" class="h">正视与遮片</text>
+<text x="602" y="232" class="h">装配与材料</text>
+
+<g transform="translate(165 317)">
+ <use href="#face"/>
+ <use href="#shutter" x="145" y="80"/>
+</g>
+<path d="M165 311v-26m260 26v-26m-260 7h260" class="line"/>
+<path d="M166 292h257" class="line" marker-start="url(#head)" marker-end="url(#head)"/>
+<rect x="277" y="280" width="37" height="20" rx="3" fill="#1c2621"/>
+<text x="295" y="295" text-anchor="middle" class="sub">52</text>
+<path d="M160 317h-34m34 160h-34m7-158v156" class="line" marker-start="url(#head)" marker-end="url(#head)"/>
+<rect x="118" y="386" width="30" height="20" rx="3" fill="#1c2621"/>
+<text x="133" y="401" text-anchor="middle" class="sub">32</text>
+<text x="295" y="509" text-anchor="middle" class="sub">开启位置</text>
+<path d="M90 532h437" stroke="#637d6d"/>
+<g transform="translate(188 564) scale(.82)">
+ <use href="#face"/>
+ <use href="#shutter" x="70" y="80"/>
+ <circle cx="70" cy="29" r="2.8" fill="#5f7567"/>
+</g>
+<path d="M312 727h-64" class="line" marker-end="url(#head)"/>
+<text x="295" y="758" text-anchor="middle" class="sub">向左滑动约 15 mm · 镜头遮挡</text>
+<text x="295" y="800" text-anchor="middle" class="sub">机身深度 19 · 带底座 22</text>
+
+<path d="M710 327v441m279-413v423m-151-421v446" class="dash"/>
+<g transform="translate(626 258)">
+ <use href="#plateEdge" fill="#8b9487" class="shape"/>
+ <use href="#plate" fill="url(#alum)" class="shape"/>
+ <path d="M54 23h151q13 0 22 6l54 33q8 5 1 10l-25 15H99L33 45q-6-4 0-10z" fill="#344b42" class="shape"/>
+ <ellipse cx="103" cy="48" rx="26" ry="15" fill="#122a28" stroke="#8bab9d" stroke-width="1.8"/>
+ <ellipse cx="103" cy="48" rx="17" ry="8.5" fill="#49706b" stroke="#8bab9d" stroke-width="1"/>
+ <path d="M164 31h61l47 30-15 13h-63l-48-31z" fill="url(#green)" stroke="#acd0b9"/>
+ <ellipse cx="78" cy="18" rx="5" ry="2.2" fill="#72a98a"/>
+</g>
+<path d="M974 278h45l38-9h46" class="line"/>
+<text x="1115" y="272" class="label">6063-T6 前框</text>
+<text x="1115" y="294" class="sub">细喷砂 · 暖银阳极</text>
+
+<g transform="translate(684 389)">
+ <path d="M4 23q0-16 60-16t60 16v13q0 16-60 16T4 36z" fill="#254237" class="shape"/>
+ <ellipse cx="64" cy="23" rx="60" ry="16" fill="#547970" stroke="#a1c0b4" stroke-width="1.3"/>
+ <ellipse cx="64" cy="23" rx="48" ry="11" fill="#416560" class="shape"/>
+ <path d="M153 6h69l41 27-17 12h-69l-41-27z" fill="url(#green)" class="shape"/>
+ <path d="M160 38l17 9h69l17-12v8l-17 12h-69l-17-10z" fill="#a0b3a3" class="shape"/>
+</g>
+<path d="M730 418h-33l-26 30h-31" class="line"/>
+<text x="638" y="474" class="sub">强化玻璃窗</text>
+<path d="M946 417h84l24-14h49" class="line"/>
+<text x="1115" y="407" class="label">阳极铝滑盖</text>
+<text x="1115" y="429" class="sub">POM-C 滑脚导向</text>
+
+<g transform="translate(652 487)">
+ <path d="M49 0h229l65 41-41 29H80L6 22z" fill="#4f7862" class="shape"/>
+ <path d="M200 11h65l42 25h-47l25 15h-50" fill="none" stroke="#b9cfae" stroke-width="1.8"/>
+ <path d="M78 25h57l27 17-17 12H92L67 37z" fill="#203c31" class="shape"/>
+ <path d="M175 56h45l16 11-13 8h-45l-13-10Z" fill="#c1c5b7" class="shape"/>
+</g>
+<path d="M977 520h61l17-17h48" class="line"/>
+<text x="1115" y="507" class="label">主控板</text>
+<text x="1115" y="529" class="sub">天线净空 · 底部 USB-C</text>
+
+<g transform="translate(626 578)">
+ <use href="#plateEdge" fill="#263e32" class="shape"/>
+ <use href="#plate" fill="#426250" class="shape"/>
+ <path d="M243 12h41q18 0 38 13l60 39-54 3-91-58z" fill="#628775" stroke="#c2d1bb" stroke-dasharray="4 3"/>
+ <path d="M150 90h35q5 0 5 3t-5 3h-35q-5 0-5-3t5-3Z" fill="#172823" stroke="#8da897"/>
+</g>
+<path d="M1017 638h22l20-16h44" class="line"/>
+<text x="1115" y="626" class="label">PC/ABS 后盖</text>
+<text x="1115" y="648" class="sub">本色微纹 · 上部天线区</text>
+
+<g transform="translate(696 721)">
+ <path d="M38 0h196l64 39-23 21H65L3 20z" fill="#345447" class="shape"/>
+ <path d="M3 20v9l62 39h210l23-20v-9" fill="#294437" class="shape"/>
+ <ellipse cx="149" cy="29" rx="50" ry="13" fill="#678778" stroke="#9eb5a9"/>
+</g>
+<path d="M995 760h39l18-10h51" class="line"/>
+<text x="1115" y="754" class="label">磁吸薄座</text>
+<text x="1115" y="776" class="sub">包封磁体 · 可更换防滑垫</text>
+
+<text x="64" y="900" class="sub">装配关系示意 · 镜窗、导轨和后盖天线净空由样机验证</text>
+<text x="1376" y="900" class="over" text-anchor="end">CONCEPT STUDY / 02</text>
+</svg>

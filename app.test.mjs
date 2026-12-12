@@ -24,7 +24,14 @@ test('every food has its own detector label', () => {
   }
 });
 
-test('only the matching dish uses the verified photograph', () => {
-  assert.equal(vm.runInContext("recipes.filter(recipe => recipe.image).map(recipe => recipe.id).join(',')", context), 'avocado-egg');
-  assert.ok(readFileSync(new URL('assets/avocado-egg.jpg', import.meta.url)).length > 0);
+test('each recipe has its own image and a source', () => {
+  const rows = vm.runInContext('recipes.map(recipe => [recipe.id, recipePhoto(recipe), recipePhotoSources[recipe.id]])', context);
+  assert.equal(rows.length, 9);
+  assert.equal(new Set(rows.map(([id]) => id)).size, rows.length);
+  for (const [id, markup, source] of rows) {
+    const path = `assets/${id}.jpg`;
+    assert.ok(markup.includes(`src="${path}"`));
+    assert.equal(readFileSync(new URL(path, import.meta.url)).readUInt16BE(0), 0xffd8);
+    assert.equal(new URL(source[1]).protocol, 'https:');
+  }
 });

@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StockLens CAM S1 · CMF Render</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#222a23;color:#eef0e8;font-family:"Segoe UI","Microsoft YaHei",sans-serif}
+  main{position:relative;isolation:isolate;width:100%;aspect-ratio:8/5;overflow:hidden}
+  #studio{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:-1}
+  header{position:absolute;left:5.6%;top:6%;right:5.6%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #edead650;padding-bottom:1.4%;font-weight:600;font-size:clamp(9px,1.16vw,20px)}
+  header span:last-child{font:500 clamp(7px,.82vw,16px) Consolas,monospace;color:#cfdbc8}
+  section{position:absolute;left:5.6%;top:31%}
+  h1{font-size:clamp(24px,6.3vw,108px);line-height:.96;font-weight:570;margin:0 0 9%;color:#f3f3e9}
+  .kicker{font:500 clamp(7px,.98vw,18px) Consolas,monospace;margin:0 0 8%;color:#bfcbba}
+  .title{font-size:clamp(10px,2.0vw,35px);margin:0 0 4%;font-weight:520}
+  .spec{font-size:clamp(8px,1.12vw,20px);margin:0;color:#c7d1c4}
+  footer{position:absolute;left:5.6%;right:5.6%;bottom:6%;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #edead64a;padding-top:1.5%;color:#d5dece;font-size:clamp(7px,.98vw,18px)}
+  footer div{display:flex;gap:1.75vw;align-items:center}
+  i{display:inline-block;width:.67vw;height:.67vw;min-width:4px;min-height:4px;border-radius:50%;margin-right:.45vw;vertical-align:1px}
+  .detail section{top:auto;bottom:12%}
+  .detail h1{font-size:clamp(17px,3.4vw,62px);margin:0 0 5%}
+</style>
+<main id="plate">
+  <canvas id="studio" aria-label="CAM S1 金属机身三维渲染"></canvas>
+  <header><span>StockLens 厨棱</span><span id="series">CAM S1 &nbsp; / &nbsp; DESIGN STUDY</span></header>
+  <section><p class="kicker" id="kicker">STOCKLENS CAMERA</p><h1 id="heading">CAM S1</h1>
+    <p class="title" id="title">钛砂银 <span aria-hidden="true">·</span> 墨绿</p>
+    <p class="spec" id="spec">52 × 32 × 19 mm</p>
+  </section>
+  <footer>
+    <div><span><i style="background:#c8c4b1"></i>细喷砂阳极铝</span><span><i style="background:#6e8977"></i>墨绿滑盖</span><span><i style="background:#374c48"></i>光学玻璃</span></div>
+    <span>CMF CONCEPT &nbsp; / &nbsp; 02</span>
+  </footer>
+</main>
+<script id="fragment" type="x-shader/x-fragment">
+#version 300 es
+precision highp float;
+uniform vec2 uSize;
+uniform int uDetail;
+uniform sampler2D uBrand;
+out vec4 frag;
+
+float box(vec3 p, vec3 b, float r) {
+  vec3 q=abs(p)-b+r;
+  return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;
+}
+float cylinder(vec3 p,float radius,float depth,float roundness){
+  vec2 q=abs(vec2(length(p.xy),p.z))-vec2(radius,depth)+roundness;
+  return length(max(q,0.))+min(max(q.x,q.y),0.)-roundness;
+}
+vec2 nearest(vec2 a,vec2 b){return a.x<b.x?a:b;}
+vec2 shape(vec3 p){
+  float slot=box(p-vec3(-.42,0.,.89),vec3(1.57,.81,.22),.21);
+  float port=box(p-vec3(.54,-1.59,-.30),vec3(.24,.13,.103),.055);
+  float front=max(box(p-vec3(0.,0.,.33),vec3(2.6,1.6,.62),.225),-slot);
+  float rear=max(box(p-vec3(0.,0.,-.57),vec3(2.569,1.583,.38),.23),-port);
+  vec2 d=vec2(front,1.);
+  d=nearest(d,vec2(rear,2.));
+  d=nearest(d,vec2(box(p-vec3(0.,0.,-.965),vec3(2.26,1.31,.13),.12),3.));
+  d=nearest(d,vec2(box(p-vec3(-.42,0.,.74),vec3(1.565,.80,.15),.145),4.));
+  vec3 q=p-vec3(-1.20,0.,.912);
+  float outer=cylinder(q,.555,.048,.036);
+  float inner=cylinder(q,.465,.090,.025);
+  d=nearest(d,vec2(max(outer,-inner),5.));
+  float innerRim=max(cylinder(q+vec3(0.,0.,.013),.459,.035,.015),-cylinder(q,.387,.075,.02));
+  d=nearest(d,vec2(innerRim,6.));
+  float lens=max(length(p-vec3(-1.20,0.,.319))-.628,length(q.xy)-.391);
+  lens=max(lens,.851-p.z);
+  d=nearest(d,vec2(lens,7.));
+  vec3 sh=p-vec3(.30,0.,.929);
+  float slider=box(sh,vec3(.60,.705,.070),.067);
+  for(int j=-1;j<=1;j++){
+    float grip=box(sh-vec3(-.17,float(j)*.077,.065),vec3(.15,.012,.016),.011);
+    slider=max(slider,-grip);
+  }
+  d=nearest(d,vec2(slider,8.));
+  d=nearest(d,vec2(cylinder(p-vec3(-1.20,1.02,.936),.052,.024,.021),9.));
+  return d;
+}
+vec2 scene(vec3 p){return nearest(shape(p),vec2(p.y+1.615,10.));}
+vec3 normAt(vec3 p){
+  vec2 e=vec2(.002,-.002);
+  return normalize(e.xyy*scene(p+e.xyy).x+e.yyx*scene(p+e.yyx).x+e.yxy*scene(p+e.yxy).x+e.xxx*scene(p+e.xxx).x);
+}
+vec2 march(vec3 p,vec3 v){
+  float t=0.;
+  float material=0.;
+  for(int i=0;i<92;i++){
+    vec2 m=scene(p+t*v);
+    if(m.x<.0016){material=m.y;break;}
+    t+=m.x*.87;
+    if(t>90.) break;
+  }
+  return vec2(t,material);
+}
+float shapeShadow(vec3 p,vec3 l){
+  float t=.032;
+  float visibility=1.;
+  for(int i=0;i<23;i++){
+    float h=shape(p+l*t).x;
+    visibility=min(visibility,5.*max(h,0.)/(t+.012));
+    t+=clamp(h,.023,.65);
+    if(visibility<.015 || t>8.) break;
+  }
+  return smoothstep(0.,1.,visibility);
+}
+float grain(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
+float softbox(vec3 r,vec3 direction,vec2 spread){
+  vec3 u=normalize(cross(direction,vec3(0.,1.,0.)));
+  vec3 v=cross(u,direction);
+  vec2 xy=vec2(dot(r,u),dot(r,v))/spread;
+  return exp(-dot(xy,xy)*1.3)*smoothstep(.19,.72,dot(r,direction));
+}
+vec3 lighting(vec3 p,vec3 n,vec3 eye,float material){
+  vec3 l=normalize(vec3(-.53,.77,.56));
+  vec3 rim=normalize(vec3(.69,.48,-.47));
+  vec3 fill=normalize(vec3(.50,.23,.91));
+  vec3 r=reflect(-eye,n);
+  float cosV=max(dot(n,eye),0.);
+  float a=max(dot(n,l),0.);
+  float b=max(dot(n,rim),0.);
+  float c=max(dot(n,fill),0.);
+  float occlusion=1.;
+  for(int k=1;k<=3;k++){
+    float h=float(k)*.063;
+    occlusion-=max(h-shape(p+n*h).x,0.)*.40;
+  }
+  vec3 base=vec3(.42,.40,.335);
+  vec3 specular=vec3(.57,.56,.49);
+  float diffuse=.68;
+  vec2 spread=vec2(.33,.37);
+  if(material==2. || material==3.){
+    base=material==2.?vec3(.042,.074,.058):vec3(.027,.042,.035);
+    specular=vec3(.10,.15,.11);spread=vec2(.4,.33);
+  }
+  if(material==4.){
+    base=vec3(.014,.021,.018);specular=vec3(.046,.059,.052);spread=vec2(.29,.34);
+  }
+  if(material==5. || material==6.){
+    base=material==5.?vec3(.033,.048,.047):vec3(.012,.020,.022);
+    specular=material==5.?vec3(.39,.42,.40):vec3(.18,.29,.27);spread=vec2(.17,.13);
+  }
+  if(material==7.){
+    float iris=length(p.xy-vec2(-1.20,0.));
+    float rings=exp(-pow((iris-.133)/.016,2.))*.40+exp(-pow((iris-.262)/.015,2.))*.37;
+    base=vec3(.008,.022,.025)+vec3(.012,.053,.060)*rings;
+    specular=vec3(.23,.42,.51);spread=vec2(.13,.10);
+  }
+  if(material==8.){
+    base=vec3(.049,.100,.075);specular=vec3(.25,.33,.29);spread=vec2(.28,.29);
+  }
+  if(material==9.) return vec3(.36,1.14,.67)*(.55+.38*max(dot(n,l),0.));
+  vec3 direct=(vec3(.98,.925,.82)*a*.83+vec3(.69,.83,.74)*b*.46+vec3(.79,.87,.94)*c*.24);
+  vec3 light=base*(vec3(.38,.43,.39)+diffuse*direct);
+  light+=specular*(softbox(r,l,spread)*.59+softbox(r,rim,spread*vec2(.48,1.36))*.67+softbox(r,fill,spread*1.65)*.25);
+  light+=pow(1.-cosV,3.)*specular*.14;
+  if(material==7.){
+    light+=softbox(r,normalize(vec3(.06,.49,.87)),vec2(.080,.26))*vec3(.21,.39,.48);
+    light+=softbox(r,normalize(vec3(-.25,.08,.96)),vec2(.14,.19))*vec3(.09,.13,.12);
+  }
+  if(material==1. && n.z>.94 && p.z>.93){
+    vec2 uv=(p.xy-vec2(-2.02,-1.20))/vec2(4.03,.32);
+    if(all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.)))){
+      float mask=texture(uBrand,uv).a;
+      light=mix(light,light*.31,mask*.78);
+    }
+  }
+  if(material==8. && n.z>.89){
+    vec2 z=p.xy-vec2(.58,0.);
+    float sym=(abs(z.y)-z.x*.85);
+    float margin=(1.-smoothstep(.006,.011,abs(sym+.011)))*step(abs(z.y),.068)*step(abs(z.x),.067);
+    light+=base*margin*.45;
+  }
+  return light*clamp(occlusion,.68,1.);
+}
+vec3 trace(vec3 eye,vec3 ray){
+  vec2 hit=march(eye,ray);
+  vec3 p=eye+ray*hit.x;
+  if(hit.y==0.) return vec3(.021,.038,.031);
+  if(hit.y==10.){
+    float basin=exp(-dot((p.xz-vec2(.15,.48))*vec2(.115,.14),(p.xz-vec2(.15,.48))*vec2(.115,.14)));
+    float wash=exp(-dot((p.xz-vec2(-4.9,-1.9))*vec2(.09,.133),(p.xz-vec2(-4.9,-1.9))*vec2(.09,.133)));
+    float shade=shapeShadow(p,normalize(vec3(-.53,.77,.56)));
+    vec3 floorColor=vec3(.021,.038,.031)+vec3(.086,.100,.077)*basin+vec3(.036,.043,.029)*wash;
+    floorColor*=.47+.53*shade;
+    return floorColor;
+  }
+  return lighting(p,normAt(p),-ray,hit.y);
+}
+void main(){
+  bool detail=uDetail==1;
+  vec3 eye=detail?vec3(4.1,2.63,9.15):vec3(6.55,3.20,10.75);
+  vec3 target=detail?vec3(-.96,.13,.46):vec3(0.,-.02,0.);
+  vec3 forward=normalize(target-eye);
+  vec3 horizontal=normalize(cross(forward,vec3(0.,1.,0.)));
+  vec3 vertical=cross(horizontal,forward);
+  vec3 color=vec3(0.);
+  for(int i=0;i<2;i++){
+    vec2 sub=i==0?vec2(-.24,.24):vec2(.24,-.24);
+    vec2 pixel=(gl_FragCoord.xy+sub-.5*uSize)/uSize.y;
+    pixel-=detail?vec2(.185,.102):vec2(.240,.018);
+    vec3 ray=normalize(forward*(detail?2.43:1.98)+horizontal*pixel.x+vertical*pixel.y);
+    color+=trace(eye,ray)*.5;
+  }
+  vec2 v=gl_FragCoord.xy/uSize-.5;
+  color*=1.-dot(v,v)*.26;
+  color=pow(clamp(color,0.,1.),vec3(.455));
+  color+=(grain(gl_FragCoord.xy)-.5)*.0085;
+  frag=vec4(color,1.);
+}
+</script>
+<script>
+const detail = new URLSearchParams(location.search).get("view") === "detail";
+if (detail) {
+  document.getElementById("plate").classList.add("detail");
+  document.getElementById("series").textContent = "CAM S1 / MATERIAL DETAIL";
+  document.getElementById("kicker").textContent = "OPTICS & SHUTTER";
+  document.getElementById("heading").textContent = "镜头与遮片";
+  document.getElementById("title").textContent = "独立玻璃窗 · 横向物理滑盖";
+  document.getElementById("spec").textContent = "";
+}
+const canvas = document.getElementById("studio");
+const gl = canvas.getContext("webgl2", { alpha:false, preserveDrawingBuffer:true, antialias:false });
+if (!gl) throw new Error("WebGL 2 is required to render the design");
+const program = gl.createProgram();
+const source = document.getElementById("fragment").textContent.trim();
+const vertex = "#version 300 es\nvoid main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}";
+for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, source]]) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, code);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+  gl.attachShader(program, shader);
+}
+gl.linkProgram(program);
+if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+gl.useProgram(program);
+const brand = document.createElement("canvas");
+brand.width = 1024;
+brand.height = 96;
+const mark = brand.getContext("2d");
+mark.fillStyle = "#fff";
+mark.font = "600 60px Segoe UI, sans-serif";
+mark.textBaseline = "middle";
+mark.fillText("StockLens", 2, 48);
+mark.font = "600 51px Segoe UI, sans-serif";
+mark.textAlign = "right";
+if (!detail) mark.fillText("S1", 1014, 48);
+const texture = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D,texture);
+gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,brand);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+gl.uniform1i(gl.getUniformLocation(program,"uBrand"),0);
+gl.uniform1i(gl.getUniformLocation(program,"uDetail"),Number(detail));
+function draw() {
+  const size = canvas.getBoundingClientRect();
+  const factor = Math.min(devicePixelRatio, 1.5);
+  canvas.width = Math.round(size.width * factor);
+  canvas.height = Math.round(size.height * factor);
+  gl.viewport(0,0,canvas.width,canvas.height);
+  gl.uniform2f(gl.getUniformLocation(program,"uSize"),canvas.width,canvas.height);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.finish();
+  document.documentElement.dataset.rendered = "true";
+}
+draw();
+let resize;
+window.addEventListener("resize",()=>{clearTimeout(resize);resize=setTimeout(draw,140)});
+</script>
+</html>

@@ -1,8 +1,25 @@
 const recipeTags = ['微辣', '高蛋白', '快手料理', '素食为主', '清淡健康', '亚洲风味', '儿童友好'];
 let recipeFilters = new Set();
 
+const recipePhotoSources = {
+  'tomato-chicken': ["C.HerCreations","https://chawjcreations.com/chicken-tomato-stir-fry-nqaj-qab-kib-ntsug-txiv-lwg-suav/"],
+  'spicy-tofu-eggs': ["Avocado Pesto","https://avocadopesto.com/stir-fry-tomato-tofu-and-egg-recipe/"],
+  'spicy-salmon': ["Chelle’s Recipes","https://chellesrecipes.com/lemon-pepper-salmon-broccoli-sheet-pan-delight/"],
+  'salmon-bowl': ["Solin","https://www.solin.stream/recipes/525079/seared-salmon-with-garlic-spinach-and-brown-rice"],
+  'tomato-tofu': ["Dash of Soy","https://www.dashofsoy.com/recipes/tomatotofusoup"],
+  'chicken-broccoli': ["The Sudden Cook","https://thesuddencook.com/chicken-broccoli-black-pepper-stir-fry/"],
+  'blueberry-yogurt': ["Sweet Savory and Steph","https://sweetsavoryandsteph.com/blueberry-overnight-oat-and-yogurt-parfaits/"],
+  'avocado-egg': ["Sannidhishetty","https://commons.wikimedia.org/wiki/File:Avocado_Toast_with_Boiled_Eggs_%26_Berry_Seed_Bowl.jpg","CC BY-SA 4.0","https://creativecommons.org/licenses/by-sa/4.0/"],
+  'cheese-omelet': ["TABASCO","https://www.tabasco.com/recipe/spinach-tomato-and-parmesan-frittata/"],
+};
+
 function recipePhoto(recipe, className = '') {
-  return recipe.image ? `<img class="${className}" src="assets/${recipe.image}.jpg" alt="${recipe.name}" loading="lazy" />` : '';
+  return `<img class="${className}" src="assets/${recipe.id}.jpg" alt="${recipe.name}" loading="lazy" />`;
+}
+
+function recipePhotoCredit(recipe) {
+  const [name, source, license, licenseUrl] = recipePhotoSources[recipe.id];
+  return `<p class="tutorial-credit">成品参考图 · <a href="${source}" target="_blank" rel="noopener noreferrer">${name}</a>${license ? ` · <a href="${licenseUrl}" target="_blank" rel="noopener noreferrer">${license}</a>` : ''}</p>`;
 }
 
 const recipes = [
@@ -49,7 +66,7 @@ const recipes = [
     steps:['蓝莓冲洗后充分沥水。给幼儿食用时将蓝莓切为小块。','取一半酸奶与即食燕麦拌匀，静置 5 分钟，让燕麦吸水。','用勺子在杯中交替装入燕麦酸奶和蓝莓，再加剩余酸奶。','冷食可加盖放入冰箱冷藏 20 分钟。现做现吃时可直接食用。']
   },
   {
-    id:'avocado-egg', name:'牛油果鸡蛋吐司', time:15, tags:['快手料理','素食为主','高蛋白'], image:'avocado-egg',
+    id:'avocado-egg', name:'牛油果鸡蛋吐司', time:15, tags:['快手料理','素食为主','高蛋白'],
     desc:'牛油果捣成粗泥，配鸡蛋和烤脆的吐司。',
     ingredients:[['牛油果',1,'个','avocado'],['鸡蛋',2,'枚','eggs'],['全麦吐司',2,'片'],['柠檬',0.5,'个']],
     steps:['水沸后放鸡蛋，保持小沸约 10 分钟至蛋黄凝固，再用冷水冷却。','烤吐司至表面金黄。牛油果对半切、去核，用叉子粗略捣碎。','在果泥中拌入柠檬汁，均匀抹到吐司上。','鸡蛋剥壳切片，放到吐司上。按口味加适量盐和黑胡椒。']

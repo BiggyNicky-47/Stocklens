@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f7f8f4" />
+    <meta name="theme-color" content="#183d34" />
     <meta name="description" content="StockLens——家庭智能食材管家" />
     <title>StockLens · 智能食材管家</title>
     <link rel="stylesheet" href="styles.css" />
@@ -11,17 +11,18 @@
     <link rel="stylesheet" href="studio.css" />
     <link rel="stylesheet" href="launch.css" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="assets/icon-192.png" />
+    <link rel="icon" type="image/svg+xml" href="assets/stocklens-sensor.svg" />
+    <link rel="apple-touch-icon" href="assets/sensor-192.png" />
   </head>
   <body>
     <div id="launch-screen" hidden>
-      <div class="launch-content"><div class="launch-scene" aria-hidden="true"><div class="launch-camera"><div class="launch-focus"></div></div><div class="launch-fridge"><div class="launch-beam"></div></div></div><strong class="launch-name">StockLens</strong></div>
+      <div class="launch-content"><div class="launch-scene" aria-hidden="true"><div class="launch-sensor"><div class="launch-signal"></div></div><div class="launch-fridge"><div class="launch-beam"></div></div></div><strong class="launch-name">StockLens</strong></div>
       <button class="launch-skip" type="button">跳过动画</button>
     </div>
     <div class="app-shell">
       <aside class="sidebar" aria-label="主导航">
         <button class="brand" data-nav="overview" aria-label="返回今日概览">
-          <span class="brand-mark brand-camera" aria-hidden="true"></span>
+          <span class="brand-mark brand-sensor" aria-hidden="true"></span>
           <span class="brand-copy"><strong>StockLens</strong><small>SMART PANTRY</small></span>
         </button>
 
@@ -55,7 +56,7 @@
       <div class="main-column">
         <header class="topbar">
           <button class="mobile-brand brand" data-nav="overview" aria-label="返回今日概览">
-            <span class="brand-mark brand-camera" aria-hidden="true"></span><strong>StockLens</strong>
+            <span class="brand-mark brand-sensor" aria-hidden="true"></span><strong>StockLens</strong>
           </button>
           <div class="search-box">
             <span data-icon="search"></span>
