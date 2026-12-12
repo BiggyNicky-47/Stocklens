@@ -23,7 +23,7 @@ body { font-family:"Instrument Sans","PingFang SC","Microsoft YaHei",system-ui,s
 .video-links a, #phone-pair a, .phone-capture a { color:var(--green); font-weight:700; }
 .video-links a { padding:10px 12px; background:var(--green-soft); border-radius:6px; }
 .camera-stage { position:absolute; inset:0; display:grid; place-items:center; }
-.camera-stage video, .camera-stage canvas { position:absolute; width:100%; height:100%; object-fit:contain; }
+.camera-stage video, .camera-stage canvas, .camera-stage .bluetooth-preview { position:absolute; width:100%; height:100%; object-fit:contain; }
 .camera-stage canvas { pointer-events:none; }
 .scan-results .scanner-device { gap:9px; padding-top:14px; border-top:1px solid var(--line); }
 .scanner-device h3 { margin:0; }
@@ -32,7 +32,10 @@ body { font-family:"Instrument Sans","PingFang SC","Microsoft YaHei",system-ui,s
 .food-count strong, .food-count small { display:block; }
 .food-count small { color:var(--muted); }
 .food-count input, #phone-pair textarea, .phone-capture textarea { width:100%; padding:8px; border:1px solid var(--line); border-radius:6px; background:white; color:var(--ink); }
-#phone-pair { display:grid; gap:7px; }
+.recipe-open { height:100%; }
+.recipe-open:not(:has(img)) .recipe-card-body { min-height:144px; justify-content:center; border-top:3px solid #9ab8a4; }
+.recipe-open img { object-position:50% 40%; }
+.tutorial-credit { font-size:11px; color:var(--muted); margin-bottom:16px; }
 .phone-capture { max-width:660px; margin:auto; padding:24px; display:grid; gap:14px; }
 .phone-capture video { width:100%; min-height:160px; max-height:45vh; background:#163329; border-radius:8px; }
 @media(max-width:640px) { .page-heading h1 {font-size:25px;} .featured-recipe {min-height:245px;} .recipe-open strong {font-size:14px;} }

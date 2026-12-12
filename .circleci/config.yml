@@ -1,0 +1,16 @@
+version: 2.1
+jobs:
+  verify:
+    docker:
+      - image: cimg/node:22.14
+    steps:
+      - checkout
+      - run:
+          name: Verify browser scripts and application contracts
+          command: |
+            for file in *.js *.mjs; do node --check "$file" || exit 1; done
+            node --test app.test.mjs
+workflows:
+  stocklens:
+    jobs:
+      - verify

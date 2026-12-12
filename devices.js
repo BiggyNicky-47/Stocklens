@@ -56,102 +56,116 @@ async function connectScanner(button) {
   }
 }
 
-function iceComplete(peer) {
-  if (peer.iceGatheringState === 'complete') return Promise.resolve();
-  return new Promise((resolve,reject) => {
-    const cleanup = () => { clearTimeout(timer); peer.removeEventListener('icegatheringstatechange',check); };
-    const check = () => {
-      if (peer.iceGatheringState === 'complete') { cleanup(); resolve(); }
-    };
-    const timer = setTimeout(() => { cleanup(); reject(new Error('ICE gathering timed out')); },12000);
-    peer.addEventListener('icegatheringstatechange',check);
-    check();
-  });
-}
+const phoneService = '94718f40-0dab-4eb4-a62f-bc1e500a1100';
+const phoneFrames = '94718f41-0dab-4eb4-a62f-bc1e500a1100';
 
-function peerCode(peer) {
-  return btoa(JSON.stringify(peer.localDescription));
-}
-
-function readPeerCode(code, type) {
-  const description = JSON.parse(atob(code.trim()));
-  if (description.type !== type || typeof description.sdp !== 'string') throw new Error('Invalid pairing code');
-  return description;
+function phoneFrameReader(onFrame) {
+  let bytes;
+  let offset = 0;
+  return packet => {
+    if (!packet.byteLength) return;
+    const type = packet.getUint8(0);
+    if (type === 0 && packet.byteLength === 3) {
+      const size = packet.getUint16(1, true);
+      bytes = size && size <= 24576 ? new Uint8Array(size) : undefined;
+      offset = 0;
+    } else if (type === 1 && bytes) {
+      const size = packet.byteLength - 1;
+      if (!size || size > bytes.length - offset) { bytes = undefined; return; }
+      bytes.set(new Uint8Array(packet.buffer,packet.byteOffset+1,size),offset);
+      offset += size;
+      if (offset === bytes.length) {
+        const frame = bytes;
+        bytes = undefined;
+        onFrame(frame);
+      }
+    }
+  };
 }
 
 async function pairPhone(button) {
   const session = scannerSession;
-  const panel = session.modal.querySelector('#phone-pair');
-  if (!globalThis.RTCPeerConnection || !globalThis.isSecureContext || location.protocol === 'file:') {
-    scannerStatus(session,'手机配对需要两个设备访问同一个 HTTPS 地址。'); return;
+  if (!navigator.bluetooth) {
+    scannerStatus(session,'手机蓝牙连接需要支持 Web Bluetooth 的 Chrome 或 Edge。');
+    return;
   }
-  panel.hidden = false;
   button.disabled = true;
-  panel.innerHTML = `<p>两台设备连同一 Wi-Fi。在备用手机打开 <a href="phone.html" target="_blank" rel="noopener">手机摄像头页</a>，交换下面的配对码。</p><label for="phone-offer">本机配对码</label><textarea id="phone-offer" readonly rows="2"></textarea><label for="phone-answer">手机在线回执</label><textarea id="phone-answer" rows="2" maxlength="65536"></textarea><button type="button" class="button secondary" id="activate-phone" disabled>连接手机画面</button>`;
-  const peer = session.peer = new RTCPeerConnection();
-  try {
-    peer.addTransceiver('video',{direction:'recvonly'});
-    peer.ontrack = event => {
-      if (session === scannerSession) {
-        void setScannerVideo(session,event.streams[0] || new MediaStream([event.track]),'已连接备用手机')
-          .catch(()=>scannerStatus(session,'收到手机画面，但无法播放。'));
-      }
-    };
-    peer.onconnectionstatechange = () => {
-      if (['failed','disconnected'].includes(peer.connectionState)) scannerStatus(session,'手机连接已中断。请检查 Wi-Fi，并重新打开识别页配对。');
-    };
-    await peer.setLocalDescription(await peer.createOffer());
-    await iceComplete(peer);
-    panel.querySelector('#phone-offer').value = peerCode(peer);
-    const confirm = panel.querySelector('#activate-phone');
-    confirm.disabled = false;
-    confirm.addEventListener('click',async () => {
-      try {
-        await peer.setRemoteDescription(readPeerCode(panel.querySelector('#phone-answer').value,'answer'));
-        confirm.disabled = true;
-        scannerStatus(session,'正在接收手机画面…');
-      } catch { scannerStatus(session,'无法读取回执，请核对备用手机生成的完整配对码。'); }
-    });
-  } catch {
-    peer.close();
+  let device, streamCharacteristic, receive;
+  let generation = 0;
+  let previewUrl;
+  const preview = session.modal.querySelector('.bluetooth-preview');
+  const label = session.modal.querySelector('#camera-status');
+  const controls = session.modal.querySelectorAll('[data-action="scan-foods"],[data-action="toggle-live"]');
+  const cleanup = () => {
+    generation++;
+    session.closePhone = undefined;
+    streamCharacteristic?.removeEventListener('characteristicvaluechanged',receive);
+    device?.removeEventListener('gattserverdisconnected',disconnected);
+    if (device?.gatt.connected) device.gatt.disconnect();
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    preview.removeAttribute('src');
+    preview.hidden = true;
+    if (session.phoneImage) {
+      session.phoneImage = undefined;
+      if (session.liveTimer) toggleLiveScan(session.modal.querySelector('[data-action="toggle-live"]'));
+      session.overlay.width = session.overlay.width;
+      controls.forEach(control => control.disabled = true);
+      label.textContent = '摄像头未开启';
+    }
     button.disabled = false;
-    scannerStatus(session,'无法建立手机连接，请重试。');
+  };
+  const disconnected = () => {
+    cleanup();
+    scannerStatus(session,'手机蓝牙已断开，可以重新连接。');
+  };
+
+  try {
+    scannerStatus(session,'请从蓝牙设备列表选择正在广播的备用手机。');
+    device = await navigator.bluetooth.requestDevice({filters:[{services:[phoneService]}]});
+    if (session !== scannerSession) return;
+    session.closePhone = cleanup;
+    device.addEventListener('gattserverdisconnected',disconnected);
+    const server = await device.gatt.connect();
+    if (session !== scannerSession || session.closePhone !== cleanup) { if (server.connected) server.disconnect(); return; }
+    const service = await server.getPrimaryService(phoneService);
+    streamCharacteristic = await service.getCharacteristic(phoneFrames);
+    if (session !== scannerSession || session.closePhone !== cleanup) return;
+    const read = phoneFrameReader(async bytes => {
+      const current = ++generation;
+      const url = URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}));
+      const image = new Image();
+      image.src = url;
+      try {
+        await image.decode();
+        if (session !== scannerSession || current !== generation) { URL.revokeObjectURL(url); return; }
+        const first = !session.phoneImage;
+        session.phoneImage = image;
+        session.stream?.getTracks().forEach(track => track.stop());
+        session.stream = null;
+        session.video.srcObject = null;
+        session.video.hidden = true;
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = url;
+        preview.src = url;
+        preview.hidden = false;
+        label.textContent = '手机摄像头 · 蓝牙';
+        controls.forEach(control => control.disabled = false);
+        if (first) {
+          session.overlay.width = session.overlay.width;
+          scannerStatus(session,'手机画面已连接，可以开始识别。');
+        }
+      } catch { URL.revokeObjectURL(url); }
+    });
+    receive = event => read(event.target.value);
+    streamCharacteristic.addEventListener('characteristicvaluechanged',receive);
+    await streamCharacteristic.startNotifications();
+    if (!session.phoneImage) scannerStatus(session,'蓝牙已连接，正在等待首张画面。');
+  } catch (error) {
+    cleanup();
+    scannerStatus(session,error.name === 'NotFoundError'
+      ? '未选中手机。请确认伴侣端正在广播。'
+      : '手机蓝牙连接失败，请在伴侣端重新开启广播。');
+  } finally {
+    if (!session.closePhone) button.disabled = false;
   }
 }
-
-function bindPhoneCamera() {
-  const form = document.querySelector('#phone-camera-form');
-  if (!form) return;
-  let stream, peer;
-  const status = document.querySelector('#phone-camera-status');
-  const close = () => { stream?.getTracks().forEach(track=>track.stop()); peer?.close(); };
-  window.addEventListener('pagehide',close);
-  form.addEventListener('submit',async event => {
-    event.preventDefault();
-    const button = form.querySelector('button');
-    button.disabled = true;
-    close();
-    document.querySelector('#phone-reply').value = '';
-    try {
-      const offer = readPeerCode(form.querySelector('textarea').value,'offer');
-      stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-      document.querySelector('video').srcObject = stream;
-      peer = new RTCPeerConnection();
-      await peer.setRemoteDescription(offer);
-      for (const track of stream.getVideoTracks()) peer.addTrack(track,stream);
-      await peer.setLocalDescription(await peer.createAnswer());
-      await iceComplete(peer);
-      document.querySelector('#phone-reply').value = peerCode(peer);
-      status.textContent = '将回执粘贴回 StockLens 主端。保持此页在前台以继续发送画面。';
-      peer.onconnectionstatechange = () => {
-        if (peer.connectionState === 'connected') status.textContent = '摄像头正在向主端发送画面。';
-      };
-    } catch {
-      close();
-      status.textContent = '配对失败。请检查摄像头权限、HTTPS 地址和配对码。';
-    } finally {
-      button.disabled = false;
-    }
-  });
-}
-bindPhoneCamera();

@@ -1,5 +1,5 @@
-const appCache = 'stocklens-shell-v2';
-const shell = ['./','./index.html','./styles.css','./experience.css','./studio.css','./app.js','./recipes.js','./vision.js','./devices.js','./phone.html','./manifest.webmanifest','./assets/icon-192.png','./assets/icon-512.png'];
+const appCache = 'stocklens-shell-v3';
+const shell = ['./','./index.html','./styles.css','./experience.css','./studio.css','./launch.css','./launch.js','./app.js','./recipes.js','./vision.js','./devices.js','./manifest.webmanifest','./assets/stocklens-camera.svg','./assets/icon-192.png','./assets/icon-512.png'];
 self.addEventListener('install', event=>event.waitUntil(caches.open(appCache).then(cache=>cache.addAll(shell)).then(()=>self.skipWaiting())));
 self.addEventListener('activate', event=>event.waitUntil((async()=>{
   for (const key of await caches.keys()) if (key.startsWith('stocklens-shell-') && key!==appCache) await caches.delete(key);

@@ -8,16 +8,36 @@ const foodCatalog = {
   avocado:['牛油果','水果','个','avocado'], strawberry:['草莓','水果','颗','strawberry'],
   pear:['梨','水果','个','pear'], kiwi:['猕猴桃','水果','个','kiwi fruit'],
   eggs:['鸡蛋','蛋类','枚','egg in shell'], mushroom:['蘑菇','蔬菜','个','mushroom'],
-  mango:['芒果','水果','个','mango'], corn:['玉米','蔬菜','根','ear of corn']
+  mango:['芒果','水果','个','mango'], corn:['玉米','蔬菜','根','ear of corn'],
+  cabbage:['卷心菜','蔬菜','颗','green cabbage'], napa:['大白菜','蔬菜','颗','napa cabbage'],
+  bokchoy:['小白菜','蔬菜','颗','bok choy'], cauliflower:['菜花','蔬菜','颗','white cauliflower'],
+  spinach:['菠菜','蔬菜','把','bunch of spinach leaves'], celery:['芹菜','蔬菜','把','bunch of celery'],
+  scallion:['葱','蔬菜','根','scallion with white stem'], garlic:['大蒜','蔬菜','头','garlic bulb'],
+  ginger:['生姜','蔬菜','块','ginger root'], chili:['辣椒','蔬菜','根','chili pepper'],
+  zucchini:['西葫芦','蔬菜','根','zucchini'],
+  pumpkin:['南瓜','蔬菜','个','pumpkin'], sweetpotato:['红薯','蔬菜','个','sweet potato'],
+  radish:['白萝卜','蔬菜','根','white daikon radish'], greenbeans:['四季豆','蔬菜','根','green bean pod'],
+  okra:['秋葵','蔬菜','根','okra pod'], lotus:['莲藕','蔬菜','节','lotus root'],
+  peach:['桃子','水果','个','peach'], plum:['李子','水果','个','plum'],
+  blueberry:['蓝莓','水果','颗','blueberry'], grape:['葡萄','水果','串','bunch of grapes'],
+  pineapple:['菠萝','水果','个','pineapple'], watermelon:['西瓜','水果','个','watermelon'],
+  dragonfruit:['火龙果','水果','个','dragon fruit'], pomegranate:['石榴','水果','个','pomegranate'],
+  pomelo:['柚子','水果','个','pomelo'], cherry:['樱桃','水果','颗','cherry'],
+  shrimp:['虾','水产','只','raw whole shrimp'], salmon:['三文鱼','肉类','块','raw salmon fillet'],
+  chicken:['鸡胸肉','肉类','块','raw boneless chicken breast'], drumstick:['鸡腿','肉类','只','raw chicken drumstick'],
+  pork:['猪五花','肉类','块','raw pork belly with skin'], beef:['牛排','肉类','块','raw beef steak'],
+  tofu:['豆腐','豆制品','块','plain block of white tofu'], milk:['牛奶','乳制品','盒','milk carton'],
+  yogurt:['酸奶','乳制品','杯','yogurt pot'], butter:['黄油','乳制品','块','block of butter']
 };
 let scannerSession;
 let foodModel;
+const foodLabels = Object.fromEntries(Object.entries(foodCatalog).map(([id,info]) => [`a photo of a ${info[3]}`,id]));
 
 function openScanner() {
   openOverlay(`<div class="modal scanner-modal" role="dialog" aria-modal="true" aria-labelledby="scan-title">
     <div class="scanner-layout">
       <section class="camera-feed">
-        <div class="camera-stage"><video autoplay muted playsinline></video><canvas aria-hidden="true"></canvas></div>
+        <div class="camera-stage"><video autoplay muted playsinline></video><img class="bluetooth-preview" alt="蓝牙手机摄像头画面" hidden /><canvas aria-hidden="true"></canvas></div>
         <span id="camera-status" class="camera-header">摄像头未开启</span>
         <div class="camera-footer"><button class="button primary" data-action="start-camera">${icon('camera')} 启用本机摄像头</button></div>
       </section>
@@ -29,8 +49,8 @@ function openScanner() {
         <div class="scanner-device">
           <h3>摄像头来源</h3>
           <button class="button secondary full" data-action="connect-scanner">${icon('bluetooth')} StockLens 配套摄像头</button>
-          <button class="button secondary full" data-action="phone-pair">连接另一部手机</button>
-          <div id="phone-pair" hidden></div>
+          <button class="button secondary full" data-action="phone-pair">${icon('bluetooth')} 蓝牙连接 Android 手机</button>
+          <small>在备用 Android 手机打开 StockLens 摄像头伴侣。</small>
         </div>
         <button class="text-button" data-action="manual-add">手动添加食材</button>
       </section>
@@ -54,6 +74,9 @@ function cameraTracks() {
 }
 
 async function setScannerVideo(session, stream, label) {
+  session.closePhone?.();
+  session.modal.querySelector('.bluetooth-preview').hidden = true;
+  session.video.hidden = false;
   session.stream?.getTracks().forEach(track => track.stop());
   session.stream = stream;
   session.video.srcObject = stream;
@@ -88,7 +111,7 @@ function closeScanner() {
   scannerSession = null;
   session.stream?.getTracks().forEach(track => track.stop());
   clearInterval(session.liveTimer);
-  session.peer?.close();
+  session.closePhone?.();
   session.cleanDevice?.();
   if (session.device?.gatt.connected) session.device.gatt.disconnect();
 }
@@ -112,7 +135,10 @@ function showFoodCounts(session, counts) {
 
 async function scanFoods() {
   const session = scannerSession;
-  if (!session || session.busy || session.video.readyState < 2) return;
+  if (!session || session.busy || (!session.phoneImage && session.video.readyState < 2)) return;
+  const phone = session.phoneImage ? session.closePhone : undefined;
+  const sourceActive = () => session === scannerSession &&
+    phone === (session.phoneImage ? session.closePhone : undefined);
   session.busy = true;
   try {
     if (!foodModel) {
@@ -127,17 +153,20 @@ async function scanFoods() {
         }).catch(error => {foodModel = null; throw error;});
     }
     const {detect,RawImage} = await foodModel;
-    if (session !== scannerSession) return;
+    if (!sourceActive()) return;
     scannerStatus(session,'正在识别画面…');
+    const source = session.phoneImage || session.video;
     const frame = document.createElement('canvas');
-    const scale = Math.min(1, 720 / Math.max(session.video.videoWidth,session.video.videoHeight));
-    frame.width = Math.round(session.video.videoWidth*scale);
-    frame.height = Math.round(session.video.videoHeight*scale);
-    frame.getContext('2d').drawImage(session.video,0,0,frame.width,frame.height);
+    const width = source.videoWidth || source.naturalWidth;
+    const height = source.videoHeight || source.naturalHeight;
+    if (!width || !height) return;
+    const scale = Math.min(1, 720 / Math.max(width,height));
+    frame.width = Math.round(width*scale);
+    frame.height = Math.round(height*scale);
+    frame.getContext('2d').drawImage(source,0,0,frame.width,frame.height);
     const image = await RawImage.fromBlob(await new Promise(resolve => frame.toBlob(resolve,'image/jpeg',.9)));
-    const labels = Object.fromEntries(Object.entries(foodCatalog).map(([id,info]) => [`a photo of a ${info[3]}`,id]));
-    const detections = await detect(image,Object.keys(labels),{threshold:.12});
-    if (session !== scannerSession) return;
+    const detections = await detect(image,Object.keys(foodLabels),{threshold:.12});
+    if (!sourceActive()) return;
     const unique = [];
     const counts = {};
     const overlay = session.overlay;
@@ -146,7 +175,7 @@ async function scanFoods() {
     context.font = '16px system-ui'; context.lineWidth = 2; context.strokeStyle = '#d9f398';
     for (const detection of detections.sort((a,b)=>b.score-a.score)) {
       const {box,label} = detection;
-      const id = labels[label];
+      const id = foodLabels[label];
       if (!id || unique.some(other=>overlap(other,box)>.45)) continue;
       unique.push(box);
       counts[id] = (counts[id] || 0) + 1;
