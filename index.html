@@ -7,6 +7,7 @@
     <meta name="description" content="StockLens——家庭智能食材管家" />
     <title>StockLens · 智能食材管家</title>
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="experience.css" />
   </head>
   <body>
     <div class="app-shell">
@@ -25,17 +26,16 @@
         </nav>
 
         <div class="sidebar-spacer"></div>
-        <div class="device-card">
+        <button class="device-card device-shortcut" type="button" data-action="open-scanner">
           <div class="device-card-top">
             <span class="camera-dot"><span></span></span>
-            <span><strong>冰箱摄像头</strong><small>在线 · 刚刚同步</small></span>
-            <span data-icon="more"></span>
+            <span><strong>食材扫描</strong><small>摄像头或蓝牙扫码枪</small></span>
+            <span data-icon="arrow"></span>
           </div>
           <div class="device-visual" aria-hidden="true">
             <span data-icon="camera"></span>
-            <i class="scan-line"></i>
           </div>
-        </div>
+        </button>
 
         <div class="profile-mini">
           <div class="avatar">N</div>
@@ -68,7 +68,7 @@
       <nav class="mobile-nav" aria-label="移动端主导航">
         <button class="active" data-nav="overview"><span data-icon="home"></span><small>首页</small></button>
         <button data-nav="inventory"><span data-icon="package"></span><small>库存</small></button>
-        <button class="scan-fab" data-action="open-scanner" aria-label="扫描冰箱"><span data-icon="scan"></span></button>
+        <button class="scan-fab" data-action="open-scanner" aria-label="扫描条码"><span data-icon="scan"></span></button>
         <button data-nav="recipes"><span data-icon="sparkles"></span><small>食谱</small></button>
         <button data-nav="family"><span data-icon="users"></span><small>家庭</small></button>
       </nav>
@@ -76,6 +76,7 @@
 
     <div id="overlay-root"></div>
     <div id="toast-root" class="toast-root" aria-live="polite"></div>
+    <script src="scanner.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

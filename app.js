@@ -5,6 +5,7 @@ const ICONS = {
   sparkles: '<path d="m12 3-1.9 5.1L5 10l5.1 1.9L12 17l1.9-5.1L19 10l-5.1-1.9Z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
   more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  bluetooth: '<path d="m7 7 10 10-5 4V3l5 4L7 17"/>',
   camera: '<path d="M14.5 4H9.5L8 6H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-4Z"/><circle cx="12" cy="13" r="3"/>',
   settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z"/><circle cx="12" cy="12" r="3"/>',
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>',
@@ -29,6 +30,11 @@ const ICONS = {
   minus: '<path d="M5 12h14"/>',
   eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
 };
+
+const htmlEntities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => htmlEntities[char]);
+}
 
 function icon(name) {
   return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.sparkles}</svg>`;
@@ -70,16 +76,18 @@ const baseState = {
   inventoryQuery: '',
   family: { name:'Nick 的家', members:4, preferences:['清淡健康','亚洲风味'], dislikes:'香菜', allergies:'' },
   inventory: defaultInventory(),
-  cameraConnected: true,
   onboardingDone: false,
   dismissedReminders: [],
   cookedCount: 0,
 };
 
-const stored = localStorage.getItem('stocklens-state-v1');
 let state;
-try { state = stored ? { ...baseState, ...JSON.parse(stored) } : structuredClone(baseState); }
-catch { state = structuredClone(baseState); }
+try {
+  const stored = localStorage.getItem('stocklens-state-v1');
+  state = stored ? { ...baseState, ...JSON.parse(stored) } : baseState;
+} catch {
+  state = baseState;
+}
 
 const recipes = [
   {
@@ -121,10 +129,14 @@ const recipes = [
 ];
 
 function persist() {
-  localStorage.setItem('stocklens-state-v1', JSON.stringify({
-    family: state.family, inventory: state.inventory, cameraConnected: state.cameraConnected,
-    onboardingDone: state.onboardingDone, dismissedReminders: state.dismissedReminders, cookedCount: state.cookedCount
-  }));
+  try {
+    localStorage.setItem('stocklens-state-v1', JSON.stringify({
+      family: state.family, inventory: state.inventory, onboardingDone: state.onboardingDone,
+      dismissedReminders: state.dismissedReminders, cookedCount: state.cookedCount
+    }));
+  } catch {
+    toast('浏览器存储不可用，本次修改仅在当前页面保留。');
+  }
   updateChrome();
 }
 
@@ -183,10 +195,10 @@ function pageHeading(eyebrow, title, subtitle, actions='') {
 function inventoryRow(item) {
   const e = expiryInfo(item);
   return `<div class="inventory-row">
-    <div class="food-cell"><div class="food-thumb"><span>${item.emoji}</span></div><span><strong>${item.name}</strong><small>${item.category} · ${item.location}</small></span></div>
-    <div class="stock-meter"><div><i style="width:${item.stock}%"></i></div><span>${item.qty}${item.unit} · 约 ${item.stock}%</span></div>
+    <div class="food-cell"><div class="food-thumb"><span>${item.emoji}</span></div><span><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.category)} · ${item.location}</small></span></div>
+    <div class="stock-meter"><div><i style="width:${item.stock}%"></i></div><span>${item.qty}${escapeHtml(item.unit)} · 约 ${item.stock}%</span></div>
     <div class="expiry-cell"><span class="status-badge ${e.className}">${e.label}</span><small>${formatDate(item.expiry)} 到期</small></div>
-    <button class="more-button" data-action="item-menu" data-id="${item.id}" aria-label="管理${item.name}">${icon('more')}</button>
+    <button class="more-button" data-action="item-menu" data-id="${item.id}" aria-label="管理${escapeHtml(item.name)}">${icon('more')}</button>
   </div>`;
 }
 
@@ -195,15 +207,15 @@ function renderOverview() {
   const expiring = sorted.filter(i => daysUntil(i.expiry) <= 3).slice(0,3);
   const urgentCount = state.inventory.filter(i => daysUntil(i.expiry) <= 3).length;
   return `<section class="page">
-    ${pageHeading('StockLens · Today', `早上好，${state.family.name.replace(' 的家','')} 👋`, '冰箱状态良好，今天可以优先处理几样临期食材。',
-      `<button class="button secondary" data-action="manual-add" aria-label="手动添加食材">${icon('plus')}<span>手动添加</span></button><button class="button primary" data-action="open-scanner" aria-label="扫描冰箱">${icon('scan')}<span>扫描冰箱</span></button>`)}
+    ${pageHeading('StockLens · Today', `早上好，${escapeHtml(state.family.name.replace(' 的家',''))} 👋`, '查看库存、临期提醒和今天的食谱。',
+      `<button class="button secondary" data-action="manual-add" aria-label="手动添加食材">${icon('plus')}<span>手动添加</span></button><button class="button primary" data-action="open-scanner" aria-label="扫描条码">${icon('scan')}<span>扫描条码</span></button>`)}
     <div class="stats-grid">
       <article class="stat-card"><span class="icon-wrap">${icon('package')}</span><strong class="stat-value">${state.inventory.length}<small>种</small></strong><p class="stat-label">当前食材</p><p class="stat-trend">刚刚通过摄像头同步</p></article>
       <article class="stat-card"><span class="icon-wrap orange">${icon('alert')}</span><strong class="stat-value">${urgentCount}<small>种</small></strong><p class="stat-label">3 天内到期</p><p class="stat-trend" style="color:#b56a2d">建议优先使用</p></article>
       <article class="stat-card"><span class="icon-wrap lime">${icon('trend')}</span><strong class="stat-value">18<small>天</small></strong><p class="stat-label">连续零浪费</p><p class="stat-trend">比上月减少 21%</p></article>
       <article class="stat-card"><span class="icon-wrap blue">${icon('chef')}</span><strong class="stat-value">${recipes.length}<small>份</small></strong><p class="stat-label">今日 AI 食谱</p><p class="stat-trend">已按家庭偏好生成</p></article>
     </div>
-    ${expiring.length ? `<div class="alert-strip"><span class="alert-symbol">${icon('bell')}</span><span class="alert-copy"><strong>${urgentCount} 样食材即将过期</strong><small>已按 7 / 3 / 1 天设置提醒</small></span><div class="expiry-pills">${expiring.map(i=>`<div class="expiry-pill"><span class="food-emoji">${i.emoji}</span><span>${i.name}<b>${expiryInfo(i).label}</b></span></div>`).join('')}</div><button class="text-button" data-action="show-notifications">查看提醒 →</button></div>`:''}
+    ${expiring.length ? `<div class="alert-strip"><span class="alert-symbol">${icon('bell')}</span><span class="alert-copy"><strong>${urgentCount} 样食材即将过期</strong><small>已按 7 / 3 / 1 天设置提醒</small></span><div class="expiry-pills">${expiring.map(i=>`<div class="expiry-pill"><span class="food-emoji">${i.emoji}</span><span>${escapeHtml(i.name)}<b>${expiryInfo(i).label}</b></span></div>`).join('')}</div><button class="text-button" data-action="show-notifications">查看提醒 →</button></div>`:''}
     <div class="overview-grid">
       <article class="card card-pad">
         <div class="section-heading"><div><h2>近期食材</h2><p>按过期时间智能排序</p></div><button class="text-button" data-nav="inventory">查看全部 →</button></div>
@@ -214,7 +226,7 @@ function renderOverview() {
       </article>
     </div>
     <div class="quick-actions">
-      <button class="quick-action" data-action="open-scanner"><span>${icon('camera')}</span><span><strong>扫描冰箱</strong><small>自动识别新增食材</small></span></button>
+      <button class="quick-action" data-action="open-scanner"><span>${icon('camera')}</span><span><strong>扫描条码</strong><small>读取包装条码</small></span></button>
       <button class="quick-action" data-nav="recipes"><span>${icon('sparkles')}</span><span><strong>生成晚餐食谱</strong><small>根据库存与口味推荐</small></span></button>
       <button class="quick-action" data-nav="family"><span>${icon('users')}</span><span><strong>更新家庭偏好</strong><small>${state.family.members} 人 · ${state.family.preferences.join(' / ')}</small></span></button>
     </div>
@@ -226,20 +238,20 @@ function renderInventory() {
   let list = [...state.inventory].sort((a,b)=>daysUntil(a.expiry)-daysUntil(b.expiry));
   if (state.inventoryFilter === 'urgent') list = list.filter(i=>daysUntil(i.expiry)<=7);
   else if (state.inventoryFilter !== 'all') list = list.filter(i=>i.category===state.inventoryFilter);
-  if (state.inventoryQuery) list = list.filter(i=>`${i.name}${i.category}`.toLowerCase().includes(state.inventoryQuery.toLowerCase()));
+  if (state.inventoryQuery) list = list.filter(i=>`${escapeHtml(i.name)}${i.category}`.toLowerCase().includes(state.inventoryQuery.toLowerCase()));
   return `<section class="page">
-    ${pageHeading('Smart Inventory','智能库存','来自冰箱摄像头的实时食材记录与保质期管理。',`<button class="button secondary" data-action="manual-add" aria-label="手动添加食材">${icon('plus')}<span>手动添加</span></button><button class="button primary" data-action="open-scanner" aria-label="扫描更新库存">${icon('scan')}<span>扫描更新</span></button>`)}
+    ${pageHeading('Smart Inventory','智能库存','查看库存数量和食材到期日期。',`<button class="button secondary" data-action="manual-add" aria-label="手动添加食材">${icon('plus')}<span>手动添加</span></button><button class="button primary" data-action="open-scanner" aria-label="扫描更新库存">${icon('scan')}<span>扫描更新</span></button>`)}
     <div class="toolbar"><div class="filter-tabs">${filters.map(([v,l])=>`<button class="filter-tab ${state.inventoryFilter===v?'active':''}" data-action="filter-inventory" data-filter="${v}">${l}${v==='all'?` · ${state.inventory.length}`:''}</button>`).join('')}</div><span class="toolbar-spacer"></span><div class="view-toggle"><button class="active" aria-label="卡片视图">${icon('grid')}</button><button aria-label="列表视图">${icon('list')}</button></div></div>
     <div class="inventory-grid">${list.length ? list.map(item=>{
       const e=expiryInfo(item);
-      return `<article class="food-card"><div class="food-card-head"><div class="food-thumb"><span>${item.emoji}</span></div><button class="more-button" data-action="item-menu" data-id="${item.id}">${icon('more')}</button></div><h3>${item.name}</h3><small>${item.category} · ${item.location}</small><div class="food-card-bottom"><span>${item.qty}${item.unit} · 约 ${item.stock}%</span><b class="status-badge ${e.className}">${e.label}</b></div></article>`;
-    }).join('') : `<div class="empty-state"><div><span class="icon-wrap">${icon('search')}</span><h3>没有找到食材</h3><p>换个分类，或扫描冰箱添加新食材。</p><button class="button primary" data-action="open-scanner">${icon('scan')} 扫描冰箱</button></div></div>`}</div>
+      return `<article class="food-card"><div class="food-card-head"><div class="food-thumb"><span>${item.emoji}</span></div><button class="more-button" data-action="item-menu" data-id="${item.id}">${icon('more')}</button></div><h3>${escapeHtml(item.name)}</h3><small>${escapeHtml(item.category)} · ${item.location}</small><div class="food-card-bottom"><span>${item.qty}${escapeHtml(item.unit)} · 约 ${item.stock}%</span><b class="status-badge ${e.className}">${e.label}</b></div></article>`;
+    }).join('') : `<div class="empty-state"><div><span class="icon-wrap">${icon('search')}</span><h3>没有找到食材</h3><p>换个分类，或扫描条码添加新食材。</p><button class="button primary" data-action="open-scanner">${icon('scan')} 扫描条码</button></div></div>`}</div>
   </section>`;
 }
 
 function recipeCard(r) {
   const available = r.uses.filter(id=>state.inventory.some(i=>i.id===id));
-  return `<article class="recipe-card" data-action="recipe-detail" data-id="${r.id}" tabindex="0"><div class="recipe-art" style="--art-bg:${r.art}"><span class="ai-chip">${icon('sparkles')} AI 匹配</span><span class="recipe-match">${r.match}%</span><span class="dish">${r.emoji}</span></div><div class="recipe-card-body"><h3>${r.name}</h3><p>${r.desc}</p><div class="ingredient-tags">${available.slice(0,3).map(id=>{const i=state.inventory.find(x=>x.id===id);return `<span class="${daysUntil(i.expiry)<=3?'expiring':''}">${i.emoji} ${i.name}</span>`}).join('')}</div><div class="recipe-card-foot"><span>${icon('clock')} ${r.time} 分钟</span><span>${icon('chef')} ${r.difficulty}</span><b>查看 →</b></div></div></article>`;
+  return `<article class="recipe-card" data-action="recipe-detail" data-id="${r.id}" tabindex="0"><div class="recipe-art" style="--art-bg:${r.art}"><span class="ai-chip">${icon('sparkles')} AI 匹配</span><span class="recipe-match">${r.match}%</span><span class="dish">${r.emoji}</span></div><div class="recipe-card-body"><h3>${r.name}</h3><p>${r.desc}</p><div class="ingredient-tags">${available.slice(0,3).map(id=>{const i=state.inventory.find(x=>x.id===id);return `<span class="${daysUntil(i.expiry)<=3?'expiring':''}">${i.emoji} ${escapeHtml(i.name)}</span>`}).join('')}</div><div class="recipe-card-foot"><span>${icon('clock')} ${r.time} 分钟</span><span>${icon('chef')} ${r.difficulty}</span><b>查看 →</b></div></div></article>`;
 }
 
 function renderRecipes() {
@@ -256,13 +268,14 @@ function renderFamily() {
   return `<section class="page">
     ${pageHeading('Household Profile','家庭与口味','让每一次推荐更适合你们家的真实需要。',`<button class="button primary" data-action="save-family" aria-label="保存家庭设置">${icon('check')}<span>保存设置</span></button>`)}
     <div class="settings-layout"><div>
-      <article class="card settings-section"><div class="section-heading"><div><h2>家庭资料</h2><p>用于计算食谱份量和采购建议</p></div></div><div class="form-grid"><div class="field"><label for="family-name">家庭名称</label><input id="family-name" value="${state.family.name}" /></div><div class="field"><label>家庭人数</label><div class="stepper"><button data-action="member-minus">−</button><strong id="member-count">${state.family.members}</strong><button data-action="member-plus">＋</button></div></div></div></article>
+      <article class="card settings-section"><div class="section-heading"><div><h2>家庭资料</h2><p>用于计算食谱份量和采购建议</p></div></div><div class="form-grid"><div class="field"><label for="family-name">家庭名称</label><input id="family-name" value="${escapeHtml(state.family.name)}" /></div><div class="field"><label>家庭人数</label><div class="stepper"><button data-action="member-minus">−</button><strong id="member-count">${state.family.members}</strong><button data-action="member-plus">＋</button></div></div></div></article>
       <article class="card settings-section"><div class="section-heading"><div><h2>口味偏好</h2><p>可多选，AI 会综合匹配</p></div></div><div class="preference-grid">${preferenceOptions.map(([name,emoji])=>`<button class="preference-option ${state.family.preferences.includes(name)?'active':''}" data-action="toggle-preference" data-value="${name}" data-emoji="${emoji}"><i>✓</i><span>${name}</span></button>`).join('')}</div><div class="form-grid" style="margin-top:18px"><div class="field"><label for="dislikes">不喜欢的食材</label><input id="dislikes" value="${state.family.dislikes || ''}" placeholder="例如：香菜、芹菜" /></div><div class="field"><label for="allergies">过敏或饮食限制</label><input id="allergies" value="${state.family.allergies || ''}" placeholder="例如：花生过敏" /></div></div></article>
-    </div><aside><article class="card device-detail"><div class="section-heading"><div><h2>配套摄像头</h2><p>StockLens Cam S1</p></div><span class="status-badge">在线</span></div><div class="device-illustration"><span class="live-chip">● LIVE</span>${icon('camera')}<i class="scan-line"></i></div><div class="device-info-list"><div class="device-info-row"><span>连接状态</span><b class="online">● 已连接</b></div><div class="device-info-row"><span>上次同步</span><b>刚刚</b></div><div class="device-info-row"><span>网络</span><b>Home_5G · 良好</b></div><div class="device-info-row"><span>固件版本</span><b>v1.4.2</b></div></div><button class="button secondary full" data-action="open-scanner">${icon('eye')} 查看摄像头</button></article><button class="text-button" style="margin:18px auto 0;display:block;color:var(--muted)" data-action="replay-onboarding">重新体验首次设置</button></aside></div>
+    </div><aside><article class="card device-detail"><h2>扫码设备</h2><p>手机摄像头或蓝牙扫码枪</p><button class="button primary full" data-action="open-scanner">打开扫描台</button></article><button class="text-button" style="margin:18px auto 0;display:block;color:var(--muted)" data-action="replay-onboarding">重新体验首次设置</button></aside></div>
   </section>`;
 }
 
 function openOverlay(html, centered=false) {
+  closeScanner();
   const root = document.querySelector('#overlay-root');
   root.innerHTML = `<div class="overlay ${centered?'centered':''}" data-action="overlay-backdrop">${html}</div>`;
   hydrateIcons(root);
@@ -270,6 +283,7 @@ function openOverlay(html, centered=false) {
 }
 
 function closeOverlay() {
+  closeScanner();
   document.querySelector('#overlay-root').innerHTML='';
   document.body.style.overflow='';
   document.querySelectorAll('.popover').forEach(p=>p.remove());
@@ -278,58 +292,29 @@ function closeOverlay() {
 function toast(message) {
   const root=document.querySelector('#toast-root');
   const el=document.createElement('div');
-  el.className='toast'; el.innerHTML=`${icon('check')}<span>${message}</span>`; root.append(el);
+  el.className='toast'; el.innerHTML=`${icon('check')}<span>${escapeHtml(message)}</span>`; root.append(el);
   setTimeout(()=>el.remove(),3200);
 }
 
-function showOnboarding(step=1) {
+function finishOnboarding() {
+  state.onboardingDone = true;
+  persist();
+  closeOverlay();
+  render();
+}
+
+function showOnboarding() {
   const prefs = state.family.preferences;
-  const content = step===1 ? `
-    <div class="setup-progress"><b>01</b><i style="--progress:50%"></i><span>02</span></div><h1>先认识一下你的家</h1><p>告诉 StockLens 家庭人数与饮食偏好，AI 才能给出真正合适的食谱。</p>
-    <div class="onboarding-fields"><div class="field"><label for="setup-name">家庭名称</label><input id="setup-name" value="${state.family.name}" /></div><div class="field"><label>家庭人数</label><div class="stepper"><button data-action="member-minus">−</button><strong id="member-count">${state.family.members}</strong><button data-action="member-plus">＋</button></div></div><div class="field"><label>常用口味（可多选）</label><div class="preference-grid">${preferenceOptions.slice(0,4).map(([n,e])=>`<button class="preference-option ${prefs.includes(n)?'active':''}" data-action="toggle-preference" data-value="${n}" data-emoji="${e}"><i>✓</i><span>${n}</span></button>`).join('')}</div></div></div>
-    <div class="setup-actions"><button class="text-button" data-action="finish-demo">使用演示数据</button><button class="button primary" data-action="onboarding-next">下一步 ${icon('arrow')}</button></div>` : `
-    <div class="setup-progress"><b>01</b><i style="--progress:100%"></i><b>02</b></div><h1>连接 StockLens 摄像头</h1><p>把配套摄像头固定在冰箱内侧，StockLens 会在开关门时自动识别食材变化。</p>
-    <div class="camera-pairing"><span>${icon('camera')}</span><div><strong>StockLens Cam S1</strong><small>已发现附近设备 · 信号良好</small></div><b class="pairing-code">SL-7K2</b></div>
-    <div style="padding:13px;border-radius:12px;background:var(--green-soft);color:var(--green-dark);font-size:9px;line-height:1.7">${icon('wifi')} 摄像头画面仅用于食材识别，隐私区域不会上传到云端。</div>
-    <div class="setup-actions"><button class="text-button" data-action="onboarding-back">返回</button><button class="button primary" data-action="connect-camera">${icon('wifi')} 连接摄像头</button></div>`;
-  openOverlay(`<div class="onboarding"><div class="onboarding-art"><div class="brand"><span class="brand-mark">${icon('leaf')}</span><span class="brand-copy"><strong>StockLens</strong><small>SMART PANTRY</small></span></div><div class="art-copy"><h2>看得见库存，<br>想得到下一餐。</h2><p>从摄像头识别到 AI 食谱，让每一样食材都被好好使用。</p></div><div class="workflow-dots"><span class="active"></span><span class="${step===2?'active':''}"></span></div></div><div class="onboarding-form">${content}</div></div>`,true);
-}
-
-function openScanner() {
-  openOverlay(`<div class="modal scanner-modal"><div class="scanner-layout"><section class="camera-feed"><div class="camera-header"><span class="live-label"><i></i> LIVE · CAM S1</span><small>1080p · 自动对焦</small></div><div class="target-frame"></div><div class="camera-footer"><p>确认冰箱内部清晰可见后开始识别</p><button class="shutter" data-action="run-scan" aria-label="开始扫描"><span>${icon('scan')}</span></button></div></section><section class="scan-results" id="scan-results"><div class="drawer-head"><div><p class="eyebrow">Visual Recognition</p><h2>识别食材</h2></div><button class="close-button" data-action="close-overlay">${icon('x')}</button></div><div class="scan-idle"><span>${icon('camera')}</span><h3>准备扫描</h3><p>AI 将自动识别食材名称、数量<br>并估算建议保质期。</p></div></section></div></div>`,true);
-}
-
-const scannedFoods = [
-  {id:'carrot',name:'胡萝卜',emoji:'🥕',category:'蔬菜',qty:3,unit:'根',expiry:isoIn(12),stock:100,location:'保鲜抽屉',confidence:98},
-  {id:'strawberry',name:'草莓',emoji:'🍓',category:'水果',qty:1,unit:'盒',expiry:isoIn(4),stock:100,location:'冷藏上层',confidence:96},
-  {id:'oatmilk',name:'燕麦奶',emoji:'🥛',category:'饮品',qty:1,unit:'瓶',expiry:isoIn(9),stock:100,location:'冰箱门',confidence:93}
-];
-
-function runScan() {
-  const panel=document.querySelector('#scan-results');
-  panel.innerHTML=`<div class="drawer-head"><div><p class="eyebrow">Visual Recognition</p><h2>正在分析画面</h2></div><button class="close-button" data-action="close-overlay">${icon('x')}</button></div><div class="scan-idle"><div class="progress-orb">${icon('sparkles')}</div><h3 style="margin-top:18px">AI 正在识别食材…</h3><p>匹配食材种类与建议保质期</p></div>`;
-  setTimeout(()=>{
-    if(!document.querySelector('#scan-results')) return;
-    panel.innerHTML=`<div class="drawer-head"><div><p class="eyebrow">3 items found</p><h2>确认识别结果</h2></div><button class="close-button" data-action="close-overlay">${icon('x')}</button></div><p>检查名称与预计到期日，然后加入库存。</p><div class="detection-list">${scannedFoods.map(f=>`<div class="detection-row"><span class="food-emoji">${f.emoji}</span><span><strong>${f.name} · ${f.qty}${f.unit}</strong><small>预计到期 <input type="date" data-scan-date="${f.id}" value="${f.expiry}" style="border:0;background:transparent;color:inherit;font-size:8px" /></small></span><b class="confidence">${f.confidence}%</b></div>`).join('')}</div><div class="scan-result-actions"><button class="button ghost" data-action="run-scan">重新扫描</button><button class="button primary" data-action="confirm-scan">${icon('check')} 加入 3 样食材</button></div>`;
-    hydrateIcons(panel);
-  },1400);
-}
-
-function confirmScan() {
-  scannedFoods.forEach(food=>{
-    const input=document.querySelector(`[data-scan-date="${food.id}"]`);
-    const item={...food,expiry:input?.value||food.expiry}; delete item.confidence;
-    const existing=state.inventory.find(i=>i.id===item.id);
-    if(existing){ existing.qty+=item.qty; existing.stock=100; existing.expiry=item.expiry; }
-    else state.inventory.push(item);
-  });
-  persist(); closeOverlay(); state.route='inventory'; state.inventoryFilter='all'; render();
-  toast('已识别并加入 3 样食材，库存已同步');
+  const content = `
+    <h1>先认识一下你的家</h1><p>告诉 StockLens 家庭人数与饮食偏好，AI 才能给出真正合适的食谱。</p>
+    <div class="onboarding-fields"><div class="field"><label for="setup-name">家庭名称</label><input id="setup-name" value="${escapeHtml(state.family.name)}" /></div><div class="field"><label>家庭人数</label><div class="stepper"><button data-action="member-minus">−</button><strong id="member-count">${state.family.members}</strong><button data-action="member-plus">＋</button></div></div><div class="field"><label>常用口味（可多选）</label><div class="preference-grid">${preferenceOptions.slice(0,4).map(([n,e])=>`<button class="preference-option ${prefs.includes(n)?'active':''}" data-action="toggle-preference" data-value="${n}" data-emoji="${e}"><i>✓</i><span>${n}</span></button>`).join('')}</div></div></div>
+    <div class="setup-actions"><button class="text-button" data-action="skip-onboarding">稍后设置</button><button class="button primary" data-action="onboarding-next">保存并进入</button></div>`;
+  openOverlay(`<div class="onboarding" role="dialog" aria-modal="true" aria-label="家庭设置"><div class="onboarding-art"><div class="brand"><span class="brand-mark">${icon('leaf')}</span><span class="brand-copy"><strong>StockLens</strong><small>SMART PANTRY</small></span></div><div class="art-copy"><h2>看得见库存，<br>想得到下一餐。</h2><p></p></div></div><div class="onboarding-form">${content}</div></div>`,true);
 }
 
 function showNotifications() {
   const reminders=activeReminders();
-  const content=reminders.length ? reminders.map(({item,info})=>`<article class="notification-item"><span class="notification-icon ${info.days<=1?'red':''}">${icon('alert')}</span><div><h3>${item.name}${info.days<=1?'即将到期':`还有 ${info.days} 天到期`}</h3><p>${item.qty}${item.unit} ${item.name}将在 ${formatDate(item.expiry)} 到期。${info.days<=3?'建议优先加入下一餐。':'我们会在剩 3 天和 1 天时再次提醒。'}</p><time>${info.days<=1?'1 天提醒':info.days<=3?'3 天提醒':'7 天提醒'}</time> · <button class="text-button" data-action="dismiss-reminder" data-id="${item.id}">知道了</button></div></article>`).join('') : `<div class="empty-state" style="min-height:300px"><div><span class="icon-wrap">${icon('check')}</span><h3>提醒已全部处理</h3><p>新的临期提醒会出现在这里。</p></div></div>`;
+  const content=reminders.length ? reminders.map(({item,info})=>`<article class="notification-item"><span class="notification-icon ${info.days<=1?'red':''}">${icon('alert')}</span><div><h3>${escapeHtml(item.name)}${info.days<=1?'即将到期':`还有 ${info.days} 天到期`}</h3><p>${item.qty}${escapeHtml(item.unit)} ${escapeHtml(item.name)}将在 ${formatDate(item.expiry)} 到期。${info.days<=3?'建议优先加入下一餐。':'我们会在剩 3 天和 1 天时再次提醒。'}</p><time>${info.days<=1?'1 天提醒':info.days<=3?'3 天提醒':'7 天提醒'}</time> · <button class="text-button" data-action="dismiss-reminder" data-id="${item.id}">知道了</button></div></article>`).join('') : `<div class="empty-state" style="min-height:300px"><div><span class="icon-wrap">${icon('check')}</span><h3>提醒已全部处理</h3><p>新的临期提醒会出现在这里。</p></div></div>`;
   openOverlay(`<aside class="drawer"><div class="drawer-head"><div><p class="eyebrow">7 / 3 / 1 day alerts</p><h2>食材提醒</h2></div><button class="close-button" data-action="close-overlay">${icon('x')}</button></div><div class="notification-list">${content}</div></aside>`);
 }
 
@@ -354,7 +339,7 @@ function recipeDetail(id, cooking=false) {
 function confirmCooking(id) {
   const r=recipes.find(x=>x.id===id); if(!r) return;
   const used=r.uses.filter(i=>state.inventory.some(x=>x.id===i));
-  openOverlay(`<div class="modal" style="max-width:500px"><div class="modal-body cook-complete"><span class="success-mark">${icon('check')}</span><h2>完成一道好菜！</h2><p>StockLens 可以同步扣减本次使用的食材，让下次识别和食谱推荐更准确。</p><div class="ingredient-checklist" style="margin:20px 0;text-align:left">${used.map(id=>{const i=state.inventory.find(x=>x.id===id);return `<label class="ingredient-check"><input type="checkbox" checked data-consume-id="${id}" /><span>${i.emoji} ${i.name}</span><small>本次已使用</small></label>`}).join('')}</div><button class="button primary full" data-action="confirm-consumption" data-recipe="${id}">${icon('refresh')} 确认并同步库存</button><button class="text-button" style="margin-top:14px;color:var(--muted)" data-action="close-overlay">稍后再同步</button></div></div>`,true);
+  openOverlay(`<div class="modal" style="max-width:500px"><div class="modal-body cook-complete"><span class="success-mark">${icon('check')}</span><h2>完成一道好菜！</h2><p>StockLens 可以同步扣减本次使用的食材，让下次识别和食谱推荐更准确。</p><div class="ingredient-checklist" style="margin:20px 0;text-align:left">${used.map(id=>{const i=state.inventory.find(x=>x.id===id);return `<label class="ingredient-check"><input type="checkbox" checked data-consume-id="${id}" /><span>${i.emoji} ${escapeHtml(i.name)}</span><small>本次已使用</small></label>`}).join('')}</div><button class="button primary full" data-action="confirm-consumption" data-recipe="${id}">${icon('refresh')} 确认并同步库存</button><button class="text-button" style="margin-top:14px;color:var(--muted)" data-action="close-overlay">稍后再同步</button></div></div>`,true);
 }
 
 function handleAction(action, el, event) {
@@ -363,14 +348,15 @@ function handleAction(action, el, event) {
     case 'overlay-backdrop': if(el===event.target) closeOverlay(); break;
     case 'show-notifications': showNotifications(); break;
     case 'open-scanner': openScanner(); break;
-    case 'run-scan': runScan(); break;
-    case 'confirm-scan': confirmScan(); break;
+    case 'start-camera': void startScannerCamera(); break;
+    case 'connect-scanner': void connectScanner(); break;
+    case 'reset-scan': resetScan(); break;
     case 'manual-add': manualAddModal(); break;
     case 'filter-inventory': state.inventoryFilter=el.dataset.filter; render(); break;
     case 'item-menu': showItemMenu(el.dataset.id,el); break;
     case 'consume-item':
     case 'remove-item': { const item=state.inventory.find(i=>i.id===el.dataset.id); state.inventory=state.inventory.filter(i=>i.id!==el.dataset.id); persist(); render(); document.querySelectorAll('.popover').forEach(p=>p.remove()); toast(`${item?.name||'食材'}已移出当前库存`); break; }
-    case 'edit-expiry': { const item=state.inventory.find(i=>i.id===el.dataset.id); document.querySelectorAll('.popover').forEach(p=>p.remove()); const value=prompt(`修改「${item.name}」的到期日期（YYYY-MM-DD）`,item.expiry); if(value&&/^\d{4}-\d{2}-\d{2}$/.test(value)){item.expiry=value;persist();render();toast('到期日期已更新');} break; }
+    case 'edit-expiry': { const item=state.inventory.find(i=>i.id===el.dataset.id); document.querySelectorAll('.popover').forEach(p=>p.remove()); const value=prompt(`修改「${escapeHtml(item.name)}」的到期日期（YYYY-MM-DD）`,item.expiry); if(value&&/^\d{4}-\d{2}-\d{2}$/.test(value)){item.expiry=value;persist();render();toast('到期日期已更新');} break; }
     case 'dismiss-reminder': { const item=state.inventory.find(i=>i.id===el.dataset.id); if(item) state.dismissedReminders.push(`${item.id}-${item.expiry}`); persist(); showNotifications(); break; }
     case 'recipe-detail': recipeDetail(el.dataset.id); break;
     case 'start-cooking': recipeDetail(el.dataset.id,true); toast('烹饪模式已开启，跟着步骤来吧'); break;
@@ -389,11 +375,12 @@ function handleAction(action, el, event) {
     case 'save-family': {
       state.family.name=document.querySelector('#family-name').value.trim()||'我的家'; state.family.dislikes=document.querySelector('#dislikes').value.trim(); state.family.allergies=document.querySelector('#allergies').value.trim(); persist(); render(); toast('家庭资料已保存，AI 推荐会自动更新'); break;
     }
-    case 'onboarding-next': { const input=document.querySelector('#setup-name'); if(input) state.family.name=input.value.trim()||'我的家'; showOnboarding(2); break; }
-    case 'onboarding-back': showOnboarding(1); break;
-    case 'connect-camera': { el.disabled=true; el.innerHTML=`<span class="connecting">正在安全配对…</span>`; setTimeout(()=>{state.cameraConnected=true;state.onboardingDone=true;persist();closeOverlay();render();toast('摄像头连接成功，欢迎使用 StockLens');},1300); break; }
-    case 'finish-demo': state.onboardingDone=true;persist();closeOverlay();render();toast('演示数据已准备好，开始探索 StockLens');break;
-    case 'replay-onboarding': showOnboarding(1);break;
+    case 'onboarding-next':
+      state.family.name = document.querySelector('#setup-name').value.trim() || '我的家';
+      finishOnboarding();
+      break;
+    case 'skip-onboarding': finishOnboarding(); break;
+    case 'replay-onboarding': showOnboarding(); break;
     case 'confirm-manual-add': {
       const name=document.querySelector('#add-name').value.trim(); if(!name){document.querySelector('#add-name').focus();return;}
       state.inventory.push({id:`manual-${Date.now()}`,name,emoji:'🥡',category:document.querySelector('#add-category').value.trim()||'其他',qty:Number(document.querySelector('#add-qty').value)||1,unit:'份',expiry:document.querySelector('#add-expiry').value,stock:100,location:'手动添加'});
@@ -425,4 +412,4 @@ document.querySelector('#global-search').addEventListener('input',(event)=>{
 
 hydrateIcons();
 render();
-if(!state.onboardingDone) setTimeout(()=>showOnboarding(1),180);
+if (!state.onboardingDone) showOnboarding();

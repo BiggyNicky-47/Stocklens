@@ -27,6 +27,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { scroll-behavior: smooth; }
 body {
   margin: 0;
@@ -105,6 +106,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .nav-item b { margin-left: auto; min-width: 24px; padding: 4px 7px; color: var(--green); border-radius: 99px; background: #d8ecde; font-size: 10px; text-align: center; }
 .sidebar-spacer { flex: 1; }
 .device-card { padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-sm); }
+.device-shortcut { width: 100%; text-align: left; cursor: pointer; }
+.device-shortcut:hover { border-color: var(--green); }
+.device-shortcut .camera-dot { background: #8b9a91; box-shadow: none; }
 .device-card-top { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
 .device-card-top strong, .device-card-top small { display: block; }
 .device-card-top strong { font-size: 11px; }
