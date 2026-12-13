@@ -2,6 +2,7 @@ const recipeTags = ['微辣', '高蛋白', '快手料理', '素食为主', '清�
 let recipeFilters = new Set();
 
 const recipePhotoSources = {
+  'tomato-eggs': ["Avocado Pesto · 番茄豆腐滑蛋局部","https://avocadopesto.com/stir-fry-tomato-tofu-and-egg-recipe/"],
   'tomato-chicken': ["C.HerCreations","https://chawjcreations.com/chicken-tomato-stir-fry-nqaj-qab-kib-ntsug-txiv-lwg-suav/"],
   'spicy-tofu-eggs': ["Avocado Pesto","https://avocadopesto.com/stir-fry-tomato-tofu-and-egg-recipe/"],
   'spicy-salmon': ["Chelle’s Recipes","https://chellesrecipes.com/lemon-pepper-salmon-broccoli-sheet-pan-delight/"],
@@ -23,6 +24,13 @@ function recipePhotoCredit(recipe) {
 }
 
 const recipes = [
+  {
+    id:'tomato-eggs', name:'番茄炒蛋', time:12, tags:['高蛋白','快手料理','亚洲风味','素食为主'],
+    desc:'番茄炒出汁，再拌入金黄的鸡蛋。',
+    ingredients:[['番茄',2,'个','tomato'],['鸡蛋',3,'枚','eggs'],['盐',0.5,'小勺'],['食用油',1,'大勺']],
+    steps:['番茄洗净去蒂，切成小块。鸡蛋加一半盐，打到蛋白和蛋黄融合。','中火热锅，倒入大部分油。蛋液下锅后从边缘向中心轻推，刚凝固便盛出。','锅里补余油，放入番茄和余盐，翻炒 3–4 分钟。轻压番茄，让汁水裹住锅铲。','倒回鸡蛋，翻炒约 1 分钟，确认没有流动蛋液后出锅。'],
+    technique:{tip:'先盛出鸡蛋，等番茄汁收浓再回锅，口感更嫩。',label:'番茄炒蛋视频 · Made With Lau',url:'https://www.youtube.com/watch?v=Wn8ox93Qhus'}
+  },
   {
     id:'tomato-chicken', name:'微辣番茄鸡胸', time:25, tags:['微辣','高蛋白','亚洲风味'],
     desc:'番茄收成酸甜浓汁，小米椒带一点后劲。',
@@ -121,10 +129,13 @@ function inventoryMatches(id) {
 
 function recipeRank(recipe) {
   const dislikes = restrictionTerms(state.family.dislikes || '');
-  const inventory = recipe.ingredients.filter(([, , , id]) => id && inventoryMatches(id).length).length;
+  const matches = recipe.ingredients.filter(([, , , id]) => id).map(([, , , id]) => inventoryMatches(id));
+  const inventory = matches.filter(items=>items.length).length;
+  const urgent = matches.filter(items=>items.some(item=>daysUntil(item.expiry)<=3)).length;
+  const complete = matches.length && inventory === matches.length;
   const preferences = state.family.preferences.filter(tag => recipe.tags.includes(tag)).length;
   const avoided = recipe.ingredients.filter(([name]) => dislikes.some(term => name.toLowerCase().includes(term))).length;
-  return preferences * 4 + inventory * 2 - avoided * 5;
+  return preferences * 4 + inventory * 2 + urgent * 3 + (complete ? 5 : 0) - avoided * 5;
 }
 
 function recommendedRecipes(filters = new Set()) {

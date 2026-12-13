@@ -6,7 +6,7 @@ const ingredientImageIds = [
   'napa', 'okra', 'onion', 'orange', 'peach', 'pear', 'pepper', 'pineapple',
   'plum', 'pomegranate', 'pomelo', 'pork', 'potato', 'pumpkin', 'radish', 'salmon',
   'scallion', 'shrimp', 'spinach', 'strawberry', 'sweetpotato', 'tofu', 'tomato', 'watermelon',
-  'yogurt', 'zucchini',
+  'durian', 'yogurt', 'zucchini',
 ];
 const ingredientImagePaths = Object.fromEntries(ingredientImageIds.map(id => [
   id, `assets/produce-${id}.${id === 'tomato' ? 'png' : 'jpg'}`

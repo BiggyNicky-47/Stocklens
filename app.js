@@ -51,10 +51,10 @@ function hydrateIcons(root = document) {
 }
 
 const day = 86400000;
-const isoIn = (days) => {
-  const d = new Date(Date.now() + days * day);
-  d.setHours(12, 0, 0, 0);
-  return d.toISOString().slice(0, 10);
+const isoIn = days => {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
 };
 
 const defaultInventory = () => [
@@ -106,9 +106,18 @@ function persist() {
 
 function daysUntil(date) {
   if (!date) return Infinity;
-  const today = new Date(); today.setHours(0,0,0,0);
-  const target = new Date(`${date}T00:00:00`);
-  return Math.ceil((target - today) / day);
+  return (Date.parse(date) - Date.parse(isoIn(0))) / day;
+}
+
+function storageLabel(item) {
+  if (!item.added) return '';
+  const age = -daysUntil(item.added);
+  return age === 0 ? '今天放入' : age > 0 ? `已存放 ${age} 天` : '';
+}
+
+function reminderKey(item, days) {
+  const stage = days < 0 ? 'expired' : days <= 1 ? 1 : days <= 3 ? 3 : 7;
+  return `${item.id}-${item.expiry}-${stage}`;
 }
 
 function expiryInfo(item) {
@@ -141,7 +150,7 @@ function updateChrome() {
 function activeReminders() {
   return state.inventory
     .map(item => ({ item, info:expiryInfo(item) }))
-    .filter(({item,info}) => info.days <= 7 && !state.dismissedReminders.includes(`${item.id}-${item.expiry}`))
+    .filter(({item,info}) => info.days <= 7 && !state.dismissedReminders.includes(reminderKey(item,info.days)))
     .sort((a,b) => a.info.days - b.info.days);
 }
 
@@ -171,10 +180,13 @@ const ingredientAliases = {
   原味酸奶:'yogurt', 无菌鸡蛋:'eggs', 帕玛森芝士:'cheese', 帕尔马干酪:'cheese'
 };
 
+function catalogId(name) {
+  return Object.hasOwn(ingredientAliases,name) ? ingredientAliases[name] :
+    Object.keys(foodCatalog).find(key => foodCatalog[key][0] === name);
+}
+
 function foodThumbnail(item, className = 'food-thumb') {
-  const name = item.name?.trim();
-  const id = [item.foodId, item.id, ingredientAliases[name]].find(key => Object.hasOwn(ingredientImagePaths, key))
-    || Object.keys(foodCatalog).find(key => foodCatalog[key][0] === name);
+  const id = [item.foodId, item.id, catalogId(item.name?.trim())].find(key => Object.hasOwn(ingredientImagePaths, key));
   const photo = id
     ? `<img src="${ingredientImagePaths[id]}" alt="" width="48" height="48" />`
     : icon('package');
@@ -192,12 +204,16 @@ function groupInventory(items) {
   return groups;
 }
 
+let inventoryUpdate;
+
 function inventoryRow(item) {
   const expiry = expiryInfo(item);
-  return `<article class="fridge-row">
+  const changed = inventoryUpdate?.ids.includes(item.id);
+  const details = [storageLabel(item),expiry.label].filter(Boolean).join(' · ');
+  return `<article class="fridge-row${changed ? ' changed' : ''}">
     ${foodThumbnail(item)}
-    <div class="fridge-row-name"><strong>${escapeHtml(item.name)}</strong><small>${item.qty} ${escapeHtml(item.unit)}</small></div>
-    <span class="status-badge ${expiry.days > 3 ? '' : expiry.className}">${expiry.label}</span>
+    <div class="fridge-row-name"><strong>${escapeHtml(item.name)}</strong><small>${details}</small></div>
+    <strong class="fridge-qty">${item.qty} ${escapeHtml(item.unit)}</strong>
     <button class="more-button" data-action="item-menu" data-id="${escapeHtml(item.id)}" aria-label="管理${escapeHtml(item.name)}">${icon('chevron')}</button>
   </article>`;
 }
@@ -255,6 +271,7 @@ function renderInventory() {
   const groups = groupInventory(list);
   return `<section class="page fridge-page">
     <header class="view-heading"><h1>我的冰箱</h1><button class="button secondary" data-action="manual-add">${icon('plus')} 手动添加</button></header>
+    ${inventoryUpdate ? `<p class="inventory-feedback" role="status">${escapeHtml(inventoryUpdate.message)}</p>` : ''}
     <button class="fridge-camera" data-action="open-scanner">
       <img src="assets/cam-s1-white.png" alt="" width="64" height="58" />
       <span><strong>冰箱摄像头</strong><small>CAM S1 · 打开扫描台</small></span>${icon('chevron')}
@@ -330,12 +347,19 @@ function showOnboarding() {
     <div class="onboarding-fields"><div class="field"><label for="setup-name">家庭名称</label><input id="setup-name" value="${escapeHtml(state.family.name)}" /></div><div class="field"><label>家庭人数</label><div class="stepper"><button data-action="member-minus">−</button><strong id="member-count">${state.family.members}</strong><button data-action="member-plus">＋</button></div></div><div class="field"><label>常用口味（可多选）</label><div class="preference-grid">${preferenceOptions.map(([n,e])=>`<button class="preference-option ${prefs.includes(n)?'active':''}" data-action="toggle-preference" data-value="${n}" data-emoji="${e}"><i>✓</i><span>${n}</span></button>`).join('')}</div></div></div>
     <div class="field"><label for="setup-allergies">过敏与饮食禁忌</label><input id="setup-allergies" value="${escapeHtml(state.family.allergies || '')}" placeholder="用逗号分开，例如牛奶、鸡蛋" /></div>
     <div class="setup-actions"><button class="text-button" data-action="skip-onboarding">稍后设置</button><button class="button primary" data-action="onboarding-next">保存并进入</button></div>`;
-  openOverlay(`<div class="onboarding" role="dialog" aria-modal="true" aria-label="家庭设置"><div class="onboarding-art"><div class="brand"><span class="brand-copy"><img class="nav-primary-logo" src="assets/stocklens-primary.svg" alt="StockLens" /><small>厨棱</small></span></div><div class="art-copy"><h2>看得见库存，<br>想得到下一餐。</h2><p></p></div></div><div class="onboarding-form">${content}</div></div>`,true);
+  openOverlay(`<div class="onboarding" role="dialog" aria-modal="true" aria-label="家庭设置"><div class="onboarding-art"><div class="brand"><span class="brand-copy"><img class="nav-primary-logo" src="assets/stocklens-primary.svg" alt="StockLens" /><small>厨棱</small></span></div><div class="art-copy"><h2>记住每一份食材，<br>留住每一餐的精彩。</h2><p></p></div></div><div class="onboarding-form">${content}</div></div>`,true);
 }
 
 function showNotifications() {
   const reminders=activeReminders();
-  const content=reminders.length ? reminders.map(({item,info})=>`<article class="notification-item">${foodThumbnail(item)}<div><h3>${escapeHtml(item.name)}${info.days<=1?'即将到期':`还有 ${info.days} 天到期`}</h3><p>${item.qty}${escapeHtml(item.unit)} ${escapeHtml(item.name)}将在 ${formatDate(item.expiry)} 到期。${info.days<=3?'建议优先加入下一餐。':'我们会在剩 3 天和 1 天时再次提醒。'}</p><time>${info.days<=1?'1 天提醒':info.days<=3?'3 天提醒':'7 天提醒'}</time> · <button class="text-button" data-action="dismiss-reminder" data-id="${item.id}">知道了</button></div></article>`).join('') : `<div class="empty-state" style="min-height:300px"><div><span class="icon-wrap">${icon('check')}</span><h3>提醒已全部处理</h3><p>新的临期提醒会出现在这里。</p></div></div>`;
+  const content = reminders.length ? reminders.map(({item,info}) => {
+    const note = [storageLabel(item),formatDate(item.expiry) + '到期',
+      info.days < 0 ? '请检查并清理' : info.days <= 3 ? '建议优先使用' : '剩 3 天时再次提醒'].filter(Boolean).join(' · ');
+    return `<article class="notification-item">${foodThumbnail(item)}<div>
+      <h3>${escapeHtml(item.name)} · ${info.label}</h3><p>${item.qty} ${escapeHtml(item.unit)} · ${note}</p>
+      <button class="text-button" data-action="dismiss-reminder" data-id="${escapeHtml(item.id)}">知道了</button>
+    </div></article>`;
+  }).join('') : '<p class="section-empty">提醒已全部处理</p>';
   openOverlay(`<aside class="drawer"><div class="drawer-head"><div><p class="eyebrow">7 / 3 / 1 day alerts</p><h2>食材提醒</h2></div><button class="close-button" data-action="close-overlay">${icon('x')}</button></div><div class="notification-list">${content}</div></aside>`);
 }
 
@@ -347,7 +371,7 @@ function showItemMenu(id, source) {
   document.querySelectorAll('.popover').forEach(p=>p.remove());
   const item=state.inventory.find(i=>i.id===id); if(!item) return;
   const r=source.getBoundingClientRect();
-  const p=document.createElement('div'); p.className='popover'; p.style.top=`${Math.min(r.bottom+5,innerHeight-160)}px`; p.style.left=`${Math.min(r.left-130,innerWidth-180)}px`;
+  const p=document.createElement('div'); p.className='popover'; p.style.top=`${Math.min(r.bottom+5,innerHeight-160)}px`; p.style.left=`${Math.max(8,Math.min(r.left-130,innerWidth-180))}px`;
   p.innerHTML=`<button data-action="consume-item" data-id="${id}">${icon('check')} 标记已吃完</button><button data-action="edit-expiry" data-id="${id}">${icon('calendar')} 修改到期日</button><button class="danger-text" data-action="remove-item" data-id="${id}">${icon('trash')} 移出库存</button>`; document.body.append(p);
 }
 
@@ -380,6 +404,31 @@ document.addEventListener('pointerdown', event => {
   setTimeout(() => ring.remove(), 650);
 }, {passive:true});
 
+function deductBatches(batches, used) {
+  const changed = [];
+  for (const batch of batches) {
+    if (used <= 0) break;
+    const amount = Math.min(batch.qty,used);
+    batch.qty = Number((batch.qty-amount).toFixed(2));
+    used = Number((used-amount).toFixed(2));
+    changed.push(batch.id);
+  }
+  return changed;
+}
+
+function finishInventoryUpdate(message,ids) {
+  state.inventory = state.inventory.filter(item=>item.qty>0);
+  state.route='inventory';
+  state.inventoryFilter='all';
+  state.inventoryQuery='';
+  document.querySelector('#global-search').value='';
+  inventoryUpdate = {message,ids};
+  persist();
+  closeOverlay();
+  render();
+  window.scrollTo({top:0});
+}
+
 function confirmCooking(id) {
   const recipe = recommendedRecipes().find(item=>item.id === id);
   if (!recipe) return;
@@ -392,19 +441,14 @@ function confirmCooking(id) {
   openOverlay(`<form id="consume-form" class="modal card-pad"><h2>确认本次用量</h2>${rows || '<p>无可扣减的现有库存。</p>'}<div class="scan-controls"><button type="button" class="button secondary" data-action="close-overlay">取消</button><button class="button primary">完成并更新</button></div></form>`,true);
   document.querySelector('#consume-form').addEventListener('submit', event=>{
     event.preventDefault();
+    const changed = [];
     for (const input of event.target.querySelectorAll('[data-consume-id]')) {
-      let used = input.valueAsNumber;
       const batches = inventoryMatches(input.dataset.consumeId).filter(item=>item.unit===input.dataset.unit)
         .sort((a,b)=>daysUntil(a.expiry)-daysUntil(b.expiry));
-      for (const batch of batches) {
-        const amount = Math.min(batch.qty,used);
-        batch.qty = Number((batch.qty-amount).toFixed(2));
-        used -= amount;
-      }
+      changed.push(...deductBatches(batches,input.valueAsNumber));
     }
-    state.inventory = state.inventory.filter(item=>item.qty>0);
     state.cookedCount += 1;
-    persist(); closeOverlay(); render(); toast('本次用量已更新');
+    finishInventoryUpdate(changed.length ? '已更新本次用量' : '已完成烹饪，库存未变',changed);
   });
 }
 
@@ -416,7 +460,7 @@ function handleAction(action, el, event) {
     case 'open-scanner': openScanner(); break;
     case 'start-camera': void startScannerCamera(); break;
     case 'connect-scanner': void connectScanner(el); break;
-    case 'scan-foods': void scanFoods(); break;
+    case 'scan-foods': startObservation(scannerSession,scannerSession.source); break;
     case 'toggle-live': toggleLiveScan(el); break;
     case 'phone-pair': void pairPhone(el); break;
     case 'recipe-filter':
@@ -427,6 +471,7 @@ function handleAction(action, el, event) {
       break;
     case 'manual-add': manualAddModal(); break;
     case 'go-to-inventory':
+      inventoryUpdate = null;
       state.route = 'inventory';
       state.inventoryQuery = '';
       document.querySelector('#global-search').value = '';
@@ -444,9 +489,15 @@ function handleAction(action, el, event) {
     }
     case 'item-menu': showItemMenu(el.dataset.id,el); break;
     case 'consume-item':
-    case 'remove-item': { const item=state.inventory.find(i=>i.id===el.dataset.id); state.inventory=state.inventory.filter(i=>i.id!==el.dataset.id); persist(); render(); document.querySelectorAll('.popover').forEach(p=>p.remove()); toast(`${item?.name||'食材'}已移出当前库存`); break; }
+    case 'remove-item': {
+      const item=state.inventory.find(i=>i.id===el.dataset.id);
+      if (!item) return;
+      item.qty=0;
+      finishInventoryUpdate(`已${action==='consume-item'?'吃完':'移出'}${item.name}`,[]);
+      break;
+    }
     case 'edit-expiry': { const item=state.inventory.find(i=>i.id===el.dataset.id); document.querySelectorAll('.popover').forEach(p=>p.remove()); const value=prompt(`修改「${escapeHtml(item.name)}」的到期日期（YYYY-MM-DD）`,item.expiry); if(value&&/^\d{4}-\d{2}-\d{2}$/.test(value)){item.expiry=value;persist();render();toast('到期日期已更新');} break; }
-    case 'dismiss-reminder': { const item=state.inventory.find(i=>i.id===el.dataset.id); if(item) state.dismissedReminders.push(`${item.id}-${item.expiry}`); persist(); showNotifications(); break; }
+    case 'dismiss-reminder': { const item=state.inventory.find(i=>i.id===el.dataset.id); if(item) state.dismissedReminders.push(reminderKey(item,daysUntil(item.expiry))); persist(); showNotifications(); break; }
     case 'recipe-detail': recipeDetail(el.dataset.id); break;
     case 'start-cooking': recipeDetail(el.dataset.id,true); toast('烹饪模式已开启，跟着步骤来吧'); break;
     case 'complete-cooking': confirmCooking(el.dataset.id); break;
@@ -465,15 +516,22 @@ function handleAction(action, el, event) {
     case 'replay-onboarding': showOnboarding(); break;
     case 'confirm-manual-add': {
       const name=document.querySelector('#add-name').value.trim(); if(!name){document.querySelector('#add-name').focus();return;}
-      state.inventory.push({id:`manual-${Date.now()}`,name,emoji:'🥡',category:document.querySelector('#add-category').value.trim()||'其他',qty:Number(document.querySelector('#add-qty').value)||1,unit:'份',expiry:document.querySelector('#add-expiry').value,stock:100,location:'手动添加'});
-      persist();closeOverlay();state.route='inventory';state.inventoryFilter='all';state.inventoryQuery='';document.querySelector('#global-search').value='';render();toast(`${name}已加入库存`);break;
+      const input = document.querySelector('#add-qty');
+      if (!input.reportValidity() || !input.value) { input.focus(); return; }
+      const foodId = catalogId(name);
+      const [,category,unit] = foodCatalog[foodId] || [name,'其他','份'];
+      const batch = {id:`manual-${Date.now()}`,foodId,name,category:document.querySelector('#add-category').value.trim()||category,
+        qty:input.valueAsNumber,unit,added:isoIn(0),expiry:document.querySelector('#add-expiry').value,location:'手动添加'};
+      state.inventory.push(batch);
+      finishInventoryUpdate(`已放入 ${batch.qty} ${unit}${name}`,[batch.id]);
+      break;
     }
   }
 }
 
 document.addEventListener('click',(event)=>{
   const nav=event.target.closest('[data-nav]');
-  if(nav){ state.route=nav.dataset.nav; state.inventoryFilter='all'; state.inventoryQuery=''; document.querySelector('#global-search').value=''; closeOverlay(); render(); window.scrollTo({top:0,behavior:'smooth'}); return; }
+  if(nav){ inventoryUpdate=null; state.route=nav.dataset.nav; state.inventoryFilter='all'; state.inventoryQuery=''; document.querySelector('#global-search').value=''; closeOverlay(); render(); window.scrollTo({top:0,behavior:'smooth'}); return; }
   const actionEl=event.target.closest('[data-action]');
   if(actionEl){ handleAction(actionEl.dataset.action,actionEl,event); return; }
   if(!event.target.closest('.popover')) document.querySelectorAll('.popover').forEach(p=>p.remove());

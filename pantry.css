@@ -41,9 +41,20 @@ body { font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif; }
 .fridge-row .food-thumb { width:48px; height:42px; border-radius:5px; }
 .fridge-row-name { display:grid; gap:3px; overflow-wrap:anywhere; }
 .fridge-row-name small { color:var(--muted); }
-.fridge-row .status-badge { color:#354c2e; background:#edf0e1; white-space:nowrap; }
-.fridge-row .status-badge.warning { color:#75430f; background:#faedc9; }
-.fridge-row .status-badge.urgent { color:#8e3427; background:#f8e5d9; }
+.fridge-row { padding-block:11px; color:#183d34; }
+.fridge-qty { font-size:17px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.urgent .fridge-row { background:#fff1d1; box-shadow:inset 4px 0 #bd8142; }
+.expired .fridge-row { background:#fff2ef; box-shadow:inset 4px 0 #a84c40; }
+.fridge-group .fridge-row.changed { background:#dbf1da; box-shadow:inset 4px 0 #50875c; }
+.inventory-feedback { color:var(--green); font-size:17px; font-weight:650; overflow-wrap:anywhere; }
+.scan-results [hidden] { display:none; }
+#scan-status { font-size:14px; }
+.scan-results .scan-visible { font-size:14px; color:var(--green); font-weight:600; line-height:1.6; margin:0 0 12px; }
+.scan-event:not([hidden]) { display:flex; align-items:center; justify-content:space-between; gap:12px; background:#dbf1da; padding:12px; color:#20482c; border-radius:8px; }
+.scan-event button { flex:none; }
+.scan-results .food-count { grid-template-columns:minmax(0,1fr) 62px auto; }
+.scan-results .food-count-name { overflow-wrap:anywhere; }
+.scan-results .food-emoji { width:38px; height:38px; }
 .recipe-subheading { margin:0 0 5px; font-size:19px; }
 .recipe-intro { margin:0 0 12px; color:var(--muted); }
 .recipe-list { display:grid; gap:9px; }

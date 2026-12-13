@@ -31,7 +31,7 @@ async function connectScanner(button) {
           const message = JSON.parse(line);
           const counts = Object.fromEntries(Object.entries(message.counts || {}).filter(([id, count]) =>
             Object.hasOwn(foodCatalog,id) && Number.isInteger(count) && count >= 0 && count <= 999));
-          showFoodCounts(session, counts);
+          if (session.source === 'cam' && Object.keys(counts).length) showFoodCounts(session, counts,{partial:true});
         } catch {
           scannerStatus(session,'设备发送了无法读取的食材数据。');
         }
@@ -40,10 +40,17 @@ async function connectScanner(button) {
     session.cleanDevice = () => characteristic.removeEventListener('characteristicvaluechanged',onCounts);
     characteristic.addEventListener('characteristicvaluechanged',onCounts);
     await characteristic.startNotifications();
+    if (session !== scannerSession) return;
+    session.closePhone?.();
+    session.stream?.getTracks().forEach(track => track.stop());
+    session.video.srcObject = null;
+    session.overlay.width = session.overlay.width;
+    session.modal.querySelector('#camera-status').textContent = 'CAM S1 · 蓝牙';
+    startObservation(session,'cam');
     device.addEventListener('gattserverdisconnected',() => {
       if (session !== scannerSession) return;
       session.cleanDevice?.();
-      scannerStatus(session,'StockLens 摄像头已断开。');
+      if (session.source === 'cam') stopObservation(session);
       button.disabled = false;
     },{once:true});
     if (session === scannerSession) scannerStatus(session,'已连接 StockLens 摄像头，等待识别数据。');
@@ -107,7 +114,7 @@ async function pairPhone(button) {
     preview.hidden = true;
     if (session.phoneImage) {
       session.phoneImage = undefined;
-      if (session.liveTimer) toggleLiveScan(session.modal.querySelector('[data-action="toggle-live"]'));
+      stopObservation(session);
       session.overlay.width = session.overlay.width;
       controls.forEach(control => control.disabled = true);
       label.textContent = '摄像头未开启';
@@ -152,7 +159,7 @@ async function pairPhone(button) {
         controls.forEach(control => control.disabled = false);
         if (first) {
           session.overlay.width = session.overlay.width;
-          scannerStatus(session,'手机画面已连接，可以开始识别。');
+          startObservation(session,'phone');
         }
       } catch { URL.revokeObjectURL(url); }
     });

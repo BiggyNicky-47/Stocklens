@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const context = vm.createContext({});
-for (const file of ['devices.js', 'vision.js', 'recipes.js', 'ingredient-images.js']) {
+for (const file of ['devices.js', 'stock-agent.js', 'vision.js', 'recipes.js', 'ingredient-images.js']) {
   vm.runInContext(readFileSync(new URL(file, import.meta.url), 'utf8'), context);
 }
 
@@ -18,7 +18,7 @@ test('Bluetooth frames can span notifications and reject overruns', () => {
 });
 
 test('every food has its own detector label', () => {
-  assert.equal(vm.runInContext('Object.keys(foodLabels).length', context), 57);
+  assert.equal(vm.runInContext('Object.keys(foodLabels).length', context), 58);
   for (const id of ['tomato','napa','salmon','chicken','tofu','milk','eggs']) {
     assert.equal(vm.runInContext(`Object.values(foodLabels).includes('${id}')`, context), true);
   }
@@ -26,7 +26,7 @@ test('every food has its own detector label', () => {
 
 test('each recipe has its own image and a source', () => {
   const rows = vm.runInContext('recipes.map(recipe => [recipe.id, recipePhoto(recipe), recipePhotoSources[recipe.id]])', context);
-  assert.equal(rows.length, 9);
+  assert.equal(rows.length, 10);
   assert.equal(new Set(rows.map(([id]) => id)).size, rows.length);
   for (const [id, markup, source] of rows) {
     const path = `assets/${id}.jpg`;
@@ -44,4 +44,64 @@ test('each supported ingredient has a distinct local thumbnail', () => {
     const signature = readFileSync(new URL(path, import.meta.url)).readUInt16BE(0);
     assert.equal(signature, path.endsWith('.png') ? 0x8950 : 0xffd8);
   }
+});
+
+function observer() {
+  const agent = vm.runInContext('new StockAgent()',context);
+  let now = 0;
+  return (counts,n=3,options={}) => {
+    let result;
+    for (let i=0; i<n; i++) result = agent.observe(counts,{now:now+=1000,...options});
+    if (result.snapshot) agent.accept(result.snapshot);
+    return result;
+  };
+}
+
+test('stable census, additions and removals are each recorded once', () => {
+  const observe = observer();
+  assert.equal(observe({milk:1}).census,true);
+  assert.equal(observe({milk:1,tomato:2}).changes[0].delta,2);
+  assert.ok(!observe({tomato:2,milk:1},6).snapshot);
+  assert.ok(!observe({tomato:2},3).snapshot);
+  assert.ok(!observe({tomato:2,milk:1}).snapshot);
+  const taken = observe({tomato:2},4);
+  assert.equal(taken.changes[0].id,'milk');
+  assert.equal(taken.changes[0].delta,-1);
+  assert.ok(!taken.reason);
+  assert.ok(observe({},4).reason);
+});
+
+test('partial BLE reports keep omitted items and accept explicit zeroes', () => {
+  const observe = observer();
+  const ble = {partial:true};
+  observe({milk:1,eggs:6},3,ble);
+  const added = observe({durian:1},3,ble);
+  assert.equal(added.snapshot.counts.eggs,6);
+  const removed = observe({milk:0},4,ble);
+  assert.equal(removed.changes.length,1);
+  assert.equal(removed.changes[0].delta,-1);
+});
+
+test('dark frames, moved camera and possible relabelling do not silently change stock', () => {
+  const observe = observer();
+  const scene = value=>({sample:Array(192).fill(value)});
+  observe({tomato:2},3,scene(100));
+  assert.ok(!observe({},7,scene(0)).snapshot);
+  const moved = observe({milk:1},4,scene(180));
+  assert.ok(moved.reason && moved.census);
+  assert.ok(observe({eggs:1},4,scene(180)).reason);
+});
+
+test('first count conflicts and overdraw require review', () => {
+  const decide = vm.runInContext('inventoryDecision',context);
+  const observe = observer();
+  const stock = [{id:'tomato',unit:'个',qty:1}];
+  assert.ok(decide(stock,observe({tomato:3})).reason);
+  assert.ok(decide(stock,observe({tomato:1},4)).reason);
+  assert.equal(stock[0].qty,1);
+});
+
+test('repeated callbacks for the same instant cannot establish a baseline', () => {
+  const agent = vm.runInContext('new StockAgent()',context);
+  for (let i=0;i<10;i++) assert.ok(!agent.observe({milk:1},{now:5}).snapshot);
 });

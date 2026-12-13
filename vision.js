@@ -2,7 +2,8 @@ const foodCatalog = {
   tomato:['番茄','蔬菜','个','tomato'], broccoli:['西兰花','蔬菜','颗','broccoli'],
   carrot:['胡萝卜','蔬菜','根','carrot'], cucumber:['黄瓜','蔬菜','根','cucumber'],
   pepper:['彩椒','蔬菜','个','bell pepper'], onion:['洋葱','蔬菜','个','onion'],
-  potato:['土豆','蔬菜','个','potato'], lettuce:['生菜','蔬菜','颗','lettuce'],
+  potato:['土豆','蔬菜','个','potato'], lettuce:['生菜','蔬菜','棵','lettuce'],
+  durian:['榴莲','水果','个','spiky durian fruit'],
   apple:['苹果','水果','个','apple'], banana:['香蕉','水果','根','banana'],
   orange:['橙子','水果','个','orange'], lemon:['柠檬','水果','个','lemon'],
   avocado:['牛油果','水果','个','avocado'], strawberry:['草莓','水果','颗','strawberry'],
@@ -26,7 +27,7 @@ const foodCatalog = {
   shrimp:['虾','水产','只','raw whole shrimp'], salmon:['三文鱼','肉类','块','raw salmon fillet'],
   chicken:['鸡胸肉','肉类','块','raw boneless chicken breast'], drumstick:['鸡腿','肉类','只','raw chicken drumstick'],
   pork:['猪五花','肉类','块','raw pork belly with skin'], beef:['牛排','肉类','块','raw beef steak'],
-  tofu:['豆腐','豆制品','块','plain block of white tofu'], milk:['牛奶','乳制品','盒','milk carton'],
+  tofu:['豆腐','豆制品','块','plain block of white tofu'], milk:['牛奶','乳制品','瓶','milk bottle or carton'],
   yogurt:['酸奶','乳制品','杯','yogurt pot'], butter:['黄油','乳制品','块','block of butter']
 };
 let scannerSession;
@@ -43,9 +44,19 @@ function openScanner() {
       </section>
       <section class="scan-results">
         <div class="drawer-head"><div><p class="eyebrow">STOCKLENS VISION</p><h2 id="scan-title">识别冰箱食材</h2></div><button class="close-button" data-action="close-overlay" aria-label="关闭扫描">${icon('x')}</button></div>
-        <p role="status" id="scan-status">把食材分开摆放，尽量让每件食材完整入镜。</p>
-        <div class="scan-controls"><button class="button primary" data-action="scan-foods" disabled>识别此刻画面</button><button class="button secondary" data-action="toggle-live" aria-pressed="false" disabled>实时观察</button></div>
-        <form id="scan-review" hidden><div id="scan-items"></div><button class="button primary full" type="submit">确认并更新库存</button></form>
+        <p role="status" id="scan-status">等待摄像头连接</p>
+        <p class="scan-visible" hidden></p>
+        <div class="scan-controls">
+          <button class="button primary" data-action="toggle-live" aria-pressed="false" disabled>开始观察</button>
+          <button class="text-button" data-action="scan-foods" disabled>重新盘点</button>
+        </div>
+        <div class="scan-event" hidden><strong></strong><button class="text-button" type="button">撤销</button></div>
+        <form id="scan-review" hidden>
+          <strong>核对库存总数</strong>
+          <div id="scan-items"></div>
+          <div class="scan-controls"><button class="button primary" type="submit">确认更新</button>
+          <button class="button secondary" type="button">保留原库存</button></div>
+        </form>
         <div class="scanner-device">
           <h3>摄像头来源</h3>
           <button class="button secondary full device-choice" data-action="connect-scanner"><img src="assets/cam-s1-white.png" width="36" height="31" alt="" /> 连接 CAM S1</button>
@@ -60,8 +71,24 @@ function openScanner() {
   const session = scannerSession = {modal, video:modal.querySelector('video'), overlay:modal.querySelector('canvas')};
   modal.querySelector('#scan-review').addEventListener('submit', event => {
     event.preventDefault();
-    applyFoodCounts(session);
+    if (!session.pending) return;
+    const plans = [...modal.querySelectorAll('[data-food]')].map(input =>
+      planCount(state.inventory,input.dataset.food,input.valueAsNumber,'total'));
+    commitObservation(session,session.pending,plans);
   });
+  modal.querySelector('#scan-review .secondary').onclick = () => {
+    if (session.pending) commitObservation(session,session.pending,[]);
+  };
+  modal.querySelector('.scan-event button').onclick = () => {
+    if (!session.undo) return;
+    state.inventory = session.undo;
+    inventoryUpdate = null;
+    session.undo = null;
+    modal.querySelector('.scan-event').hidden = true;
+    persist();
+    render();
+    if (!session.pending) scannerStatus(session,'已撤销上次库存更新');
+  };
   modal.querySelector('.close-button').focus();
 }
 
@@ -84,7 +111,7 @@ async function setScannerVideo(session, stream, label) {
   if (session !== scannerSession) return;
   session.modal.querySelector('#camera-status').textContent = label;
   session.modal.querySelectorAll('[data-action="scan-foods"],[data-action="toggle-live"]').forEach(button => button.disabled = false);
-  scannerStatus(session,'可以识别当前画面，或开启实时观察。');
+  startObservation(session,'local');
 }
 
 async function startScannerCamera() {
@@ -122,23 +149,95 @@ function overlap(a,b) {
   return shared / (area(a)+area(b)-shared);
 }
 
-function showFoodCounts(session, counts) {
-  const items = session.modal.querySelector('#scan-items');
-  if (items.contains(document.activeElement)) return;
-  items.innerHTML = Object.entries(counts).map(([id,count]) => {
-    const [name,,unit] = foodCatalog[id];
-    return `<label class="food-count"><span class="food-count-name">${foodThumbnail({foodId:id},'food-emoji')}<span><strong>${name}</strong><small>识别到 ${count} ${unit}</small></span></span><input aria-label="${name}数量" type="number" min="0" max="999" required value="${count}" data-food="${id}" /><span>${unit}</span></label>`;
-  }).join('');
-  session.modal.querySelector('#scan-review').hidden = !items.childElementCount;
-  scannerStatus(session,items.childElementCount ? '核对数量后，将更新这些食材的库存总数。' : '这张画面未识别到支持的食材。');
+function stopObservation(session) {
+  clearInterval(session.liveTimer);
+  session.running = false;
+  session.source = null;
+  session.pending = null;
+  session.modal.querySelector('#scan-review').hidden = true;
+  session.modal.querySelector('.scan-visible').hidden = true;
+  session.modal.querySelectorAll('.scan-controls [data-action]').forEach(button=>button.disabled=true);
+  session.modal.querySelector('#camera-status').textContent = '摄像头已断开';
+  scannerStatus(session,'连接已断开，库存未变');
+}
+
+function startObservation(session,source) {
+  if (session !== scannerSession) return;
+  session.source = source;
+  if (source !== 'cam' && session.device?.gatt.connected) session.device.gatt.disconnect();
+  session.agent = new StockAgent();
+  session.modal.querySelector('.scan-visible').hidden = true;
+  session.pending = null;
+  session.lastFrame = null;
+  session.modal.querySelector('#scan-review').hidden = true;
+  session.modal.querySelector('[data-action="scan-foods"]').disabled = false;
+  const toggle = session.modal.querySelector('[data-action="toggle-live"]');
+  toggle.disabled = false;
+  session.running = false;
+  toggleLiveScan(toggle);
+}
+
+function showFoodCounts(session, counts, options) {
+  if (session !== scannerSession || !session.running || session.pending) return;
+  const result = session.agent.observe(counts,options);
+  const visible = session.modal.querySelector('.scan-visible');
+  visible.textContent = Object.entries(counts).filter(([,n])=>n>0).map(([id,n])=>
+    `${foodCatalog[id][0]} ${n} ${foodCatalog[id][2]}`).join(' · ') || '当前未识别到食材';
+  visible.hidden = false;
+  if (result.status) {
+    scannerStatus(session,result.status);
+    return;
+  }
+  const {plans,reason} = inventoryDecision(state.inventory,result);
+  if (!reason || !plans.some(p=>p.delta)) {
+    commitObservation(session,result,plans);
+    return;
+  }
+  session.pending = result;
+  session.modal.querySelector('.scan-event').hidden = true;
+  session.modal.querySelector('#scan-items').innerHTML = plans.filter(p=>p.delta).map(p =>
+    `<label class="food-count"><span class="food-count-name">${foodThumbnail({foodId:p.id},'food-emoji')}
+      <span><strong>${p.name}</strong><small>现有 ${p.current} ${p.unit}</small></span></span>
+      <input aria-label="${p.name}库存总数" required type="number" min="0" max="999" step="any" value="${Math.max(0,p.current+p.delta)}" data-food="${p.id}" />
+      <span>${p.unit}</span></label>`).join('');
+  session.modal.querySelector('#scan-review').hidden = false;
+  scannerStatus(session,reason);
+}
+
+function commitObservation(session,result,plans) {
+  session.agent.accept(result.snapshot);
+  session.pending = null;
+  session.modal.querySelector('#scan-review').hidden = true;
+  const changed = plans.filter(p=>p.delta);
+  if (!changed.length) {
+    scannerStatus(session,'盘点完成 · 库存未变');
+    return;
+  }
+  session.undo = state.inventory.map(item=>({...item}));
+  const ids = changed.flatMap(plan => updateCount(state.inventory,plan));
+  state.inventory = state.inventory.filter(item=>item.qty>0);
+  const message = changed.map(({name,delta,unit,current}) => result.census
+    ? `盘点 · ${name} ${current+delta} ${unit}`
+    : `已${delta > 0 ? '放入' : '取出'} ${Math.abs(delta)} ${unit}${name}`).join('、');
+  inventoryUpdate = {message,ids};
+  persist();
+  render();
+  const event = session.modal.querySelector('.scan-event');
+  event.querySelector('strong').textContent = message;
+  event.hidden = false;
+  scannerStatus(session,'库存已更新 · 继续观察');
 }
 
 async function scanFoods() {
   const session = scannerSession;
   if (!session || session.busy || (!session.phoneImage && session.video.readyState < 2)) return;
-  const phone = session.phoneImage ? session.closePhone : undefined;
-  const sourceActive = () => session === scannerSession &&
-    phone === (session.phoneImage ? session.closePhone : undefined);
+  if (!session.running || session.pending || session.source === 'cam') return;
+  const frameId = session.phoneImage || session.video.currentTime;
+  if (session.lastFrame === frameId) return;
+  const agent = session.agent;
+  const cycle = session.cycle;
+  const sourceActive = () => session === scannerSession && session.running &&
+    agent === session.agent && cycle === session.cycle;
   session.busy = true;
   try {
     if (!foodModel) {
@@ -154,8 +253,8 @@ async function scanFoods() {
     }
     const {detect,RawImage} = await foodModel;
     if (!sourceActive()) return;
-    scannerStatus(session,'正在识别画面…');
     const source = session.phoneImage || session.video;
+    session.lastFrame = session.phoneImage || session.video.currentTime;
     const frame = document.createElement('canvas');
     const width = source.videoWidth || source.naturalWidth;
     const height = source.videoHeight || source.naturalHeight;
@@ -183,11 +282,13 @@ async function scanFoods() {
       context.fillStyle = '#d9f398';
       context.fillText(foodCatalog[id][0],box.xmin+4,Math.max(17,box.ymin+17));
     }
-    showFoodCounts(session,counts);
+    showFoodCounts(session,counts,{sample:sceneSample(frame)});
   } catch (error) {
+    if (!sourceActive()) return;
+    toggleLiveScan(session.modal.querySelector('[data-action="toggle-live"]'));
     console.warn('StockLens vision',error);
     scannerStatus(session,'识别模型未能运行。请检查网络或浏览器内存后重试。');
-    if (session.liveTimer) toggleLiveScan(session.modal.querySelector('[data-action="toggle-live"]'));
+
   } finally {
     session.busy = false;
   }
@@ -196,32 +297,36 @@ async function scanFoods() {
 function toggleLiveScan(button) {
   const session = scannerSession;
   clearInterval(session.liveTimer);
-  session.liveTimer = session.liveTimer ? null : setInterval(scanFoods,2000);
-  button.setAttribute('aria-pressed',String(Boolean(session.liveTimer)));
-  if (session.liveTimer) void scanFoods();
+  session.running = !session.running;
+  session.cycle = (session.cycle || 0) + 1;
+  button.setAttribute('aria-pressed',String(session.running));
+  button.textContent = session.running ? '暂停观察' : '继续观察';
+  session.agent.candidate = null;
+  scannerStatus(session,session.running ? '正在观察 · 自动同步库存' : '观察已暂停');
+  if (session.running && session.source !== 'cam') {
+    session.liveTimer = setInterval(scanFoods,1500);
+    void scanFoods();
+  }
 }
 
-function applyFoodCounts(session) {
-  if (session !== scannerSession) return;
-  const inputs = [...session.modal.querySelectorAll('[data-food]')];
-  if (!inputs.length) return;
-  for (const input of inputs) {
-    const id = input.dataset.food;
-    const [name,category,unit] = foodCatalog[id];
-    const qty = input.valueAsNumber;
-    const items = state.inventory.filter(item => item.unit === unit &&
-      (item.id === id || item.foodId === id || item.name === name || (id === 'tomato' && item.name === '西红柿')));
-    let remaining = qty;
-    for (const item of items) {
-      item.qty = Math.min(item.qty,remaining);
-      remaining -= item.qty;
-      item.foodId = id;
-    }
-    state.inventory = state.inventory.filter(item => !items.includes(item) || item.qty > 0);
-    if (remaining) state.inventory.push({id:`vision-${id}-${Date.now()}`,foodId:id,name,category,unit,qty:remaining,expiry:'',emoji:'',stock:100,location:'摄像头识别'});
+function planCount(inventory, id, count, mode) {
+  const [name,category,unit] = foodCatalog[id];
+  const items = inventory.filter(item => (item.unit === unit ||
+      (id === 'milk' && item.unit === '盒') || (id === 'lettuce' && item.unit === '颗')) &&
+    (item.id === id || item.foodId === id || item.name === name || (id === 'tomato' && item.name === '西红柿')))
+    .sort((a,b) => daysUntil(a.expiry) - daysUntil(b.expiry));
+  const current = items.reduce((sum,item) => sum + item.qty, 0);
+  const delta = mode === 'total' ? count - current : mode === 'add' ? count : -count;
+  return {items,id,name,category,unit,current,delta};
+}
+
+function updateCount(inventory, plan) {
+  const {items,id,name,category,unit,delta} = plan;
+  if (delta > 0) {
+    const batch = {id:`vision-${id}-${Date.now()}`,foodId:id,name,category,unit,qty:delta,
+      added:isoIn(0),expiry:'',location:'摄像头识别'};
+    inventory.push(batch);
+    return [batch.id];
   }
-  state.route='inventory'; state.inventoryFilter='all'; state.inventoryQuery='';
-  document.querySelector('#global-search').value='';
-  persist(); closeOverlay(); render();
-  toast(`已更新 ${inputs.length} 种食材的库存`);
+  return deductBatches(items, -delta);
 }
