@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const context = vm.createContext({});
-for (const file of ['devices.js', 'stock-agent.js', 'vision.js', 'recipes.js', 'ingredient-images.js']) {
+for (const file of ['food-library.js','devices.js', 'stock-agent.js', 'vision.js', 'recipes.js', 'pantry-recipes.js', 'ingredient-images.js']) {
   vm.runInContext(readFileSync(new URL(file, import.meta.url), 'utf8'), context);
 }
 
@@ -18,7 +18,7 @@ test('Bluetooth frames can span notifications and reject overruns', () => {
 });
 
 test('every food has its own detector label', () => {
-  assert.equal(vm.runInContext('Object.keys(foodLabels).length', context), 58);
+  assert.ok(vm.runInContext('Object.keys(foodLabels).length === Object.keys(foodCatalog).length && Object.keys(foodLabels).length >= 141', context));
   for (const id of ['tomato','napa','salmon','chicken','tofu','milk','eggs']) {
     assert.equal(vm.runInContext(`Object.values(foodLabels).includes('${id}')`, context), true);
   }
@@ -36,14 +36,60 @@ test('each recipe has its own image and a source', () => {
   }
 });
 
-test('each supported ingredient has a distinct local thumbnail', () => {
-  const paths = vm.runInContext('Object.keys(foodCatalog).concat("cheese").map(id => ingredientImagePaths[id])', context);
+test('the original ingredient photos are still available offline', () => {
+  const paths = vm.runInContext('Object.values(ingredientImagePaths)', context);
+  assert.ok(paths.length >= 59);
   assert.equal(new Set(paths).size, paths.length);
   for (const path of paths) {
     assert.ok(path, 'ingredient has a thumbnail path');
     const signature = readFileSync(new URL(path, import.meta.url)).readUInt16BE(0);
     assert.equal(signature, path.endsWith('.png') ? 0x8950 : 0xffd8);
   }
+});
+
+test('every catalog food can independently lead the menu and has a valid method', () => {
+  const foodCatalog = vm.runInContext('foodCatalog',context);
+  const menu = vm.runInContext('recommendedRecipes',context);
+  const plans = vm.runInContext('pantryRecipes',context);
+  assert.equal(plans.length,Object.keys(foodCatalog).length);
+  context.daysUntil = date=>date ?? Infinity;
+  context.state = {family:{preferences:[]},inventory:[]};
+  for (const [id,[name]] of Object.entries(foodCatalog)) {
+    context.state.inventory = [{id:'legacy',name,qty:1,expiry:1}];
+    const top = menu()[0];
+    assert.ok(top.available && top.lead.id===id,name);
+    const plan = plans.find(recipe=>recipe.main===id);
+    assert.ok(plan.name.includes(name) && plan.steps.length>=3,name);
+    for (const [,qty,,key] of plan.ingredients) assert.ok(qty>0 && (!key || foodCatalog[key]),name);
+  }
+});
+
+test('dates reprioritize the menu with no quota per ingredient, preserving restrictions', () => {
+  const menu = vm.runInContext('recommendedRecipes',context);
+  context.daysUntil = date=>date ?? Infinity;
+  const avocado = {id:'avocado',qty:1,expiry:8};
+  context.state = {family:{preferences:['高蛋白']},inventory:[avocado,{id:'eggplant',qty:1,expiry:2}]};
+  assert.equal(menu()[0].lead.id,'eggplant');
+  avocado.expiry=1;
+  assert.equal(menu()[0].lead.id,'avocado');
+  assert.equal(menu()[1].lead.id,'avocado');
+  avocado.expiry=3;
+  assert.equal(menu()[0].lead.id,'eggplant');
+  avocado.expiry=-1;
+  assert.ok(!menu().some(recipe=>recipe.available && recipe.lead.id==='avocado'));
+  context.state.inventory.push({foodId:'avocado',qty:1,expiry:0});
+  assert.equal(menu()[0].lead.id,'avocado');
+  context.state.family.allergies='鸡蛋过敏';
+  assert.ok(!menu().some(recipe=>recipe.id==='avocado-egg'));
+  assert.equal(menu(new Set(),'鳄梨')[0].main,'avocado');
+  assert.ok(menu(new Set(['微辣','高蛋白'])).every(r=>r.tags.includes('微辣') && r.tags.includes('高蛋白')));
+});
+
+test('common names and saved custom aliases resolve to the same catalog item',()=>{
+  const lookup = vm.runInContext('catalogId',context);
+  for (const name of ['牛油果',' 鳄梨 ','Avocado']) assert.equal(lookup(name),'avocado');
+  assert.equal(lookup('星星果',[{name:'星星果',foodId:'starfruit'}]),'starfruit');
+  assert.equal(lookup('星星果'),undefined);
 });
 
 function observer() {

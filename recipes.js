@@ -15,10 +15,16 @@ const recipePhotoSources = {
 };
 
 function recipePhoto(recipe, className = '') {
+  if (recipe.main) {
+    const src = ingredientImagePaths[recipe.main];
+    if (src) return `<img class="${className}" src="${src}" alt="${foodCatalog[recipe.main][0]}食材" loading="lazy" />`;
+    return `<span class="${className} food-label">${foodCatalog[recipe.main][0]}</span>`;
+  }
   return `<img class="${className}" src="assets/${recipe.id}.jpg" alt="${recipe.name}" loading="lazy" />`;
 }
 
 function recipePhotoCredit(recipe) {
+  if (recipe.main) return ingredientImagePaths[recipe.main] ? '<p class="tutorial-credit">主食材参考图</p>' : '';
   const [name, source, license, licenseUrl] = recipePhotoSources[recipe.id];
   return `<p class="tutorial-credit">成品参考图 · <a href="${source}" target="_blank" rel="noopener noreferrer">${name}</a>${license ? ` · <a href="${licenseUrl}" target="_blank" rel="noopener noreferrer">${license}</a>` : ''}</p>`;
 }
@@ -94,12 +100,18 @@ const recipes = [
 
 const restrictionGroups = [
   ['奶','乳','乳糖','乳制品','奶制品','酸奶','芝士','黄油','牛奶'],
-  ['蛋','鸡蛋','蛋类','蛋白','蛋清','蛋黄'],
-  ['豆','大豆','豆腐','豆制品','酱油','黄豆'],
+  ['蛋','鸡蛋','蛋类','蛋白','蛋清','蛋黄','鹌鹑蛋'],
+  ['豆','大豆','豆腐','豆制品','酱油','黄豆','毛豆','豆干','豆浆'],
   ['鱼','鱼类','海鲜','水产','三文鱼','鲑鱼'],
   ['麸质','小麦','面包','吐司','燕麦','酱油'],
   ['辣','辣椒','小米椒','干辣椒','辣椒粉','辛辣'],
-  ['禽肉','鸡肉','鸡胸','鸡胸肉']
+  ['禽肉','鸡肉','鸡胸','鸡胸肉','鸡腿','鸡翅','鸭胸'],
+  ['坚果','核桃','花生','杏仁','腰果'],
+  ['奶','乳','乳糖','奶制品','乳制品','马苏里拉','奶油'],
+  ['海鲜','水产','虾','螃蟹','蛤蜊','青口','龙虾','鱿鱼','扇贝','鲈鱼','鲭鱼','金枪鱼','鳕鱼'],
+  ['鱼','鱼类','鲈鱼','鲭鱼','金枪鱼','鳕鱼'],
+  ['麸质','小麦','面条','意面','馒头','饺子'],
+  ['猪肉','猪五花','火腿','香肠','培根','排骨','猪肉末']
 ];
 
 function restrictionTerms(text) {
@@ -110,42 +122,70 @@ function restrictionTerms(text) {
 
 function recipeAllowed(recipe) {
   const terms = restrictionTerms(state.family.allergies || '');
-  const ingredients = recipe.ingredients.map(([name]) => name.toLowerCase());
+  const categories = recipe.ingredients.map(([, , , id])=>foodCatalog[id]?.[1]);
+  if (terms.some(term=>categories.includes(term) || (term==='海鲜' && categories.includes('水产')))) return false;
+  const ingredients = recipe.ingredients.flatMap(([name,,,id]) =>
+    id ? [name,foodCatalog[id][0]] : [name]);
   if (terms.some(term => ['素食','蛋奶素'].includes(term)) && !recipe.tags.includes('素食为主')) return false;
   if (terms.some(term => ['纯素','全素'].includes(term))) {
     terms.push('素食','蛋类','乳制品');
     if (!recipe.tags.includes('素食为主')) return false;
   }
   return !terms.some(term => ingredients.some(name =>
-    name.includes(term) || restrictionGroups.some(group => group.includes(term) &&
-      group.some(alias => alias.length > 1 && name.includes(alias)))
+    name.includes(term) || (catalogId(term) && catalogId(term) === catalogId(name)) ||
+    restrictionGroups.some(group => group.includes(term) &&
+      group.some(alias => name === alias || (alias.length > 1 && name.includes(alias))))
   ));
 }
 
 function inventoryMatches(id) {
-  return state.inventory.filter(item => item.qty > 0 && (item.id === id || item.foodId === id) &&
+  return state.inventory.filter(item => item.qty > 0 && itemFoodId(item) === id &&
     (!item.expiry || daysUntil(item.expiry) >= 0));
 }
 
-function recipeRank(recipe) {
+function recommendedRecipes(filters = new Set(), query = '') {
+  const stock = new Map();
+  const expired = new Set();
+  for (const item of state.inventory) {
+    const key = itemFoodId(item);
+    if (!key || item.qty <= 0) continue;
+    const days = daysUntil(item.expiry);
+    if (days < 0) { expired.add(key); continue; }
+    const saved = stock.get(key);
+    if (!saved || days < saved.days || (days === saved.days && (item.edited || 0) > saved.edited)) {
+      stock.set(key,{id:key,days,edited:item.edited || 0,item});
+    }
+  }
   const dislikes = restrictionTerms(state.family.dislikes || '');
-  const matches = recipe.ingredients.filter(([, , , id]) => id).map(([, , , id]) => inventoryMatches(id));
-  const inventory = matches.filter(items=>items.length).length;
-  const urgent = matches.filter(items=>items.some(item=>daysUntil(item.expiry)<=3)).length;
-  const complete = matches.length && inventory === matches.length;
-  const preferences = state.family.preferences.filter(tag => recipe.tags.includes(tag)).length;
-  const avoided = recipe.ingredients.filter(([name]) => dislikes.some(term => name.toLowerCase().includes(term))).length;
-  return preferences * 4 + inventory * 2 + urgent * 3 + (complete ? 5 : 0) - avoided * 5;
-}
-
-function recommendedRecipes(filters = new Set()) {
-  return recipes.filter(recipe => recipeAllowed(recipe) && [...filters].every(tag => recipe.tags.includes(tag)))
-    .sort((a,b) => recipeRank(b) - recipeRank(a));
+  const search = normalizeName(query);
+  const key = search && catalogId(search,state.foodMemory);
+  const results = [];
+  for (const recipe of [...recipes,...pantryRecipes]) {
+    const ids = [...new Set(recipe.ingredients.map(row=>row[3]).filter(Boolean))];
+    if (search && !recipe.name.includes(search) && !ids.includes(key) &&
+        !recipe.ingredients.some(([name])=>name.includes(search))) continue;
+    if (![...filters].every(tag=>recipe.tags.includes(tag)) || !recipeAllowed(recipe)) continue;
+    const matches = ids.map(id=>stock.get(id)).filter(Boolean)
+      .sort((a,b)=>a.days-b.days || b.edited-a.edited);
+    const lead = matches[0];
+    const mainAvailable = !recipe.main || stock.has(recipe.main);
+    const expiredOnly = ids.some(id=>expired.has(id) && !stock.has(id));
+    const prefs = state.family.preferences.filter(tag=>recipe.tags.includes(tag)).length;
+    const avoided = recipe.ingredients.some(([name,,,id])=>dislikes.some(term=>
+      name.includes(term) || (id && catalogId(term) === id)));
+    const score = prefs*3 + matches.length*2 + (matches.length===ids.length ? 5 : 0)
+      - (avoided ? 10 : 0) + (recipe.main ? 0 : 2);
+    results.push({...recipe, lead, matched:matches.length, score,
+      available:mainAvailable && !expiredOnly && matches.length>0});
+  }
+  return results.sort((a,b)=>Number(b.available)-Number(a.available) ||
+    (a.available && (a.lead.days-b.lead.days || b.lead.edited-a.lead.edited)) ||
+    b.score-a.score);
 }
 
 function recipeQuantity(quantity, unit) {
   const scaled = quantity * state.family.members / 2;
-  return ['个','枚','瓣','块','片','根'].includes(unit) ? Math.ceil(scaled) : Number(scaled.toFixed(2));
+  return quantity >= 1 && ['个','枚','瓣','块','片','根','只','棵','颗','朵'].includes(unit) ? Math.ceil(scaled) : Number(scaled.toFixed(2));
 }
 
 function cookingVideos(recipe) {

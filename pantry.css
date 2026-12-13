@@ -46,6 +46,9 @@ body { font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif; }
 .urgent .fridge-row { background:#fff1d1; box-shadow:inset 4px 0 #bd8142; }
 .expired .fridge-row { background:#fff2ef; box-shadow:inset 4px 0 #a84c40; }
 .fridge-group .fridge-row.changed { background:#dbf1da; box-shadow:inset 4px 0 #50875c; }
+#expiry-form { max-width:420px; }
+#expiry-form label { font-size:14px; overflow-wrap:anywhere; }
+#expiry-date { font-size:16px; min-width:0; min-height:46px; }
 .inventory-feedback { color:var(--green); font-size:17px; font-weight:650; overflow-wrap:anywhere; }
 .scan-results [hidden] { display:none; }
 #scan-status { font-size:14px; }
@@ -55,6 +58,13 @@ body { font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif; }
 .scan-results .food-count { grid-template-columns:minmax(0,1fr) 62px auto; }
 .scan-results .food-count-name { overflow-wrap:anywhere; }
 .scan-results .food-emoji { width:38px; height:38px; }
+.recipe-search { display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--line); margin-bottom:14px; color:var(--muted); }
+.recipe-search input { background:transparent; border:0; padding:10px 0; color:var(--ink); font-size:16px; width:100%; }
+.recipe-search .icon { width:18px; }
+.recipe-card-body .recipe-soon { color:#854810; font-weight:650; }
+.recipe-photo.food-label,.tutorial-photo.food-label { display:grid; place-items:center; background:#e8eedf; color:#28563b; font-weight:700; font-size:16px; }
+.tutorial-photo.food-label { aspect-ratio:auto; padding:32px 10px; }
+#add-match { width:100%; padding:10px; border:1px solid var(--line); background:var(--surface); border-radius:8px; font-size:16px; color:var(--ink); }
 .recipe-subheading { margin:0 0 5px; font-size:19px; }
 .recipe-intro { margin:0 0 12px; color:var(--muted); }
 .recipe-list { display:grid; gap:9px; }

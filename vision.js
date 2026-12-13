@@ -1,35 +1,3 @@
-const foodCatalog = {
-  tomato:['番茄','蔬菜','个','tomato'], broccoli:['西兰花','蔬菜','颗','broccoli'],
-  carrot:['胡萝卜','蔬菜','根','carrot'], cucumber:['黄瓜','蔬菜','根','cucumber'],
-  pepper:['彩椒','蔬菜','个','bell pepper'], onion:['洋葱','蔬菜','个','onion'],
-  potato:['土豆','蔬菜','个','potato'], lettuce:['生菜','蔬菜','棵','lettuce'],
-  durian:['榴莲','水果','个','spiky durian fruit'],
-  apple:['苹果','水果','个','apple'], banana:['香蕉','水果','根','banana'],
-  orange:['橙子','水果','个','orange'], lemon:['柠檬','水果','个','lemon'],
-  avocado:['牛油果','水果','个','avocado'], strawberry:['草莓','水果','颗','strawberry'],
-  pear:['梨','水果','个','pear'], kiwi:['猕猴桃','水果','个','kiwi fruit'],
-  eggs:['鸡蛋','蛋类','枚','egg in shell'], mushroom:['蘑菇','蔬菜','个','mushroom'],
-  mango:['芒果','水果','个','mango'], corn:['玉米','蔬菜','根','ear of corn'],
-  cabbage:['卷心菜','蔬菜','颗','green cabbage'], napa:['大白菜','蔬菜','颗','napa cabbage'],
-  bokchoy:['小白菜','蔬菜','颗','bok choy'], cauliflower:['菜花','蔬菜','颗','white cauliflower'],
-  spinach:['菠菜','蔬菜','把','bunch of spinach leaves'], celery:['芹菜','蔬菜','把','bunch of celery'],
-  scallion:['葱','蔬菜','根','scallion with white stem'], garlic:['大蒜','蔬菜','头','garlic bulb'],
-  ginger:['生姜','蔬菜','块','ginger root'], chili:['辣椒','蔬菜','根','chili pepper'],
-  zucchini:['西葫芦','蔬菜','根','zucchini'],
-  pumpkin:['南瓜','蔬菜','个','pumpkin'], sweetpotato:['红薯','蔬菜','个','sweet potato'],
-  radish:['白萝卜','蔬菜','根','white daikon radish'], greenbeans:['四季豆','蔬菜','根','green bean pod'],
-  okra:['秋葵','蔬菜','根','okra pod'], lotus:['莲藕','蔬菜','节','lotus root'],
-  peach:['桃子','水果','个','peach'], plum:['李子','水果','个','plum'],
-  blueberry:['蓝莓','水果','颗','blueberry'], grape:['葡萄','水果','串','bunch of grapes'],
-  pineapple:['菠萝','水果','个','pineapple'], watermelon:['西瓜','水果','个','watermelon'],
-  dragonfruit:['火龙果','水果','个','dragon fruit'], pomegranate:['石榴','水果','个','pomegranate'],
-  pomelo:['柚子','水果','个','pomelo'], cherry:['樱桃','水果','颗','cherry'],
-  shrimp:['虾','水产','只','raw whole shrimp'], salmon:['三文鱼','肉类','块','raw salmon fillet'],
-  chicken:['鸡胸肉','肉类','块','raw boneless chicken breast'], drumstick:['鸡腿','肉类','只','raw chicken drumstick'],
-  pork:['猪五花','肉类','块','raw pork belly with skin'], beef:['牛排','肉类','块','raw beef steak'],
-  tofu:['豆腐','豆制品','块','plain block of white tofu'], milk:['牛奶','乳制品','瓶','milk bottle or carton'],
-  yogurt:['酸奶','乳制品','杯','yogurt pot'], butter:['黄油','乳制品','块','block of butter']
-};
 let scannerSession;
 let foodModel;
 const foodLabels = Object.fromEntries(Object.entries(foodCatalog).map(([id,info]) => [`a photo of a ${info[3]}`,id]));
@@ -313,7 +281,7 @@ function planCount(inventory, id, count, mode) {
   const [name,category,unit] = foodCatalog[id];
   const items = inventory.filter(item => (item.unit === unit ||
       (id === 'milk' && item.unit === '盒') || (id === 'lettuce' && item.unit === '颗')) &&
-    (item.id === id || item.foodId === id || item.name === name || (id === 'tomato' && item.name === '西红柿')))
+    itemFoodId(item) === id)
     .sort((a,b) => daysUntil(a.expiry) - daysUntil(b.expiry));
   const current = items.reduce((sum,item) => sum + item.qty, 0);
   const delta = mode === 'total' ? count - current : mode === 'add' ? count : -count;

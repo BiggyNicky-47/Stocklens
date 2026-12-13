@@ -76,6 +76,7 @@ const baseState = {
   route: 'overview',
   inventoryFilter: 'all',
   inventoryQuery: '',
+  foodMemory: [],
   family: { name:'Nick 的家', members:4, preferences:['清淡健康','亚洲风味'], dislikes:'香菜', allergies:'' },
   inventory: defaultInventory(),
   onboardingDone: false,
@@ -96,7 +97,7 @@ function persist() {
   try {
     localStorage.setItem('stocklens-state-v1', JSON.stringify({
       family: state.family, inventory: state.inventory, onboardingDone: state.onboardingDone,
-      dismissedReminders: state.dismissedReminders, cookedCount: state.cookedCount
+      dismissedReminders: state.dismissedReminders, cookedCount: state.cookedCount, foodMemory: state.foodMemory
     }));
   } catch {
     toast('浏览器存储不可用，本次修改仅在当前页面保留。');
@@ -174,20 +175,10 @@ function pageHeading(eyebrow, title, subtitle, actions='') {
   return `<div class="page-heading"><div><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p>${subtitle}</p></div>${actions ? `<div class="heading-actions">${actions}</div>`:''}</div>`;
 }
 
-const ingredientAliases = {
-  西红柿:'tomato', 鳄梨:'avocado', 花椰菜:'cauliflower', 青花菜:'broccoli',
-  嫩菠菜:'spinach', 挪威三文鱼:'salmon', 嫩豆腐:'tofu', 鲜牛奶:'milk',
-  原味酸奶:'yogurt', 无菌鸡蛋:'eggs', 帕玛森芝士:'cheese', 帕尔马干酪:'cheese'
-};
-
-function catalogId(name) {
-  return Object.hasOwn(ingredientAliases,name) ? ingredientAliases[name] :
-    Object.keys(foodCatalog).find(key => foodCatalog[key][0] === name);
-}
 
 function foodThumbnail(item, className = 'food-thumb') {
-  const id = [item.foodId, item.id, catalogId(item.name?.trim())].find(key => Object.hasOwn(ingredientImagePaths, key));
-  const photo = id
+  const id = itemFoodId(item);
+  const photo = ingredientImagePaths[id]
     ? `<img src="${ingredientImagePaths[id]}" alt="" width="48" height="48" />`
     : icon('package');
   return `<span class="${className}" aria-hidden="true">${photo}</span>`;
@@ -219,12 +210,13 @@ function inventoryRow(item) {
 }
 
 function recipeListRow(recipe) {
-  const stocked = new Set(recipe.ingredients.filter(([, , , id]) =>
-    id && inventoryMatches(id).length
-  ).map(([, , , id]) => id)).size;
+  const {lead,matched,available} = recipe;
+  const note = available && lead.days <= 7
+    ? `${foodCatalog[lead.id][0]} · ${expiryInfo(lead.item).label}`
+    : available ? `可用 ${matched} 种库存食材` : '需补充食材';
   return `<article class="recipe-card"><button class="recipe-open" data-action="recipe-detail" data-id="${recipe.id}">
     ${recipePhoto(recipe,'recipe-photo')}
-    <span class="recipe-card-body"><strong>${recipe.name}</strong><small>可用 ${stocked} 种库存食材</small><span class="recipe-meta-line">${icon('clock')} ${recipe.time} 分钟 <span>· ${state.family.members} 人份</span></span></span>
+    <span class="recipe-card-body"><strong>${recipe.name}</strong><small class="${available && lead.days<=3 ? 'recipe-soon' : ''}">${note}</small><span class="recipe-meta-line">${icon('clock')} ${recipe.time} 分钟 <span>· ${state.family.members} 人份</span></span></span>
     ${icon('chevron')}
   </button></article>`;
 }
@@ -235,7 +227,7 @@ function renderOverview() {
   const groups = groupInventory([...state.inventory].sort((a,b)=>daysUntil(a.expiry)-daysUntil(b.expiry)));
   const soon = groups.urgent;
   const stats = [['urgent','即将到期',soon.length],['fresh','在库',groups.fresh.length],['expired','已过期',groups.expired.length]];
-  const recipes = recommendedRecipes().slice(0,3);
+  const recipes = recommendedRecipes().filter(recipe=>recipe.available).slice(0,3);
   return `<section class="page today-page">
     <header class="today-heading">
       <div><h1>${greeting}！</h1><p>${escapeHtml(state.family.name)} · 冰箱概览</p></div>
@@ -252,7 +244,7 @@ function renderOverview() {
       </section>
       <section class="today-recipes">
         <div class="section-heading"><h2>为你推荐</h2><button class="text-button" data-nav="recipes">全部食谱 ${icon('chevron')}</button></div>
-        <div class="recipe-list">${recipes.length ? recipes.map(recipeListRow).join('') : '<p class="section-empty">暂无符合饮食限制的食谱。</p>'}</div>
+        <div class="recipe-list">${recipes.length ? recipes.map(recipeListRow).join('') : '<p class="section-empty">暂无适合当前库存和饮食限制的食谱。</p>'}</div>
       </section>
     </div>
   </section>`;
@@ -260,12 +252,13 @@ function renderOverview() {
 
 function renderInventory() {
   const sections = [['urgent','优先使用'],['fresh','在库'],['expired','已过期']];
-  const filters = [['all','全部'],['蔬菜','蔬菜'],['水果','水果'],['乳制品','乳品'],['肉类','肉类'],['蛋类','蛋类'],['豆制品','豆制品'],['水产','水产'],['urgent','即将到期'],['fresh','在库'],['expired','已过期']];
+  const filters = [['all','全部'],['蔬菜','蔬菜'],['水果','水果'],['乳制品','乳品'],['肉类','肉类'],['蛋类','蛋类'],['豆制品','豆制品'],['水产','水产'],['主食','主食'],['坚果','坚果'],['urgent','即将到期'],['fresh','在库'],['expired','已过期']];
   const sorted = [...state.inventory].sort((a,b)=>daysUntil(a.expiry)-daysUntil(b.expiry));
   const list = sorted.filter(item => {
     const matchesFilter = state.inventoryFilter === 'all' || item.category === state.inventoryFilter ||
       inventorySection(daysUntil(item.expiry)) === state.inventoryFilter;
-    const matchesQuery = !state.inventoryQuery || `${item.name} ${item.category}`.toLowerCase().includes(state.inventoryQuery.toLowerCase());
+    const matchesQuery = !state.inventoryQuery || `${item.name} ${item.category}`.toLowerCase().includes(state.inventoryQuery.toLowerCase()) ||
+      (itemFoodId(item) && itemFoodId(item) === catalogId(state.inventoryQuery,state.foodMemory));
     return matchesFilter && matchesQuery;
   });
   const groups = groupInventory(list);
@@ -285,17 +278,23 @@ function renderInventory() {
   </section>`;
 }
 
+let recipeQuery = '';
+function recipeResults() {
+  const list = recommendedRecipes(recipeFilters,recipeQuery);
+  return list.length ? list.map(recipeListRow).join('') : '<p class="section-empty">没有符合搜索和饮食限制的食谱。</p>';
+}
+
 function renderRecipes() {
-  const list = recommendedRecipes(recipeFilters);
   return `<section class="page recipes-page">
     <header class="view-heading"><h1>食谱</h1></header>
     <h2 class="recipe-subheading">用冰箱食材做一餐</h2>
-    <p class="recipe-intro">根据现有库存为你推荐 · ${state.family.members} 人份</p>
+    <p class="recipe-intro">临期食材优先 · ${state.family.members} 人份</p>
+    <label class="recipe-search">${icon('search')}<input id="recipe-query" type="search" aria-label="搜索食材或菜名" placeholder="搜索食材或菜名" value="${escapeHtml(recipeQuery)}" /></label>
     <div class="recipe-filter" role="group" aria-label="筛选食谱">
       <button class="filter-tab ${!recipeFilters.size?'active':''}" aria-pressed="${!recipeFilters.size}" data-action="recipe-filter" data-value="">全部</button>
       ${recipeTags.map(tag => `<button class="filter-tab ${recipeFilters.has(tag)?'active':''}" aria-pressed="${recipeFilters.has(tag)}" data-action="recipe-filter" data-value="${tag}">${tag}</button>`).join('')}
     </div>
-    <div class="recipe-list">${list.length ? list.map(recipeListRow).join('') : '<p class="section-empty">没有同时满足筛选与饮食限制的食谱。</p>'}</div>
+    <div class="recipe-list">${recipeResults()}</div>
   </section>`;
 }
 const preferenceOptions = recipeTags.map(tag => [tag,'']);
@@ -364,7 +363,34 @@ function showNotifications() {
 }
 
 function manualAddModal() {
-  openOverlay(`<div class="modal" style="max-width:520px"><div class="modal-head"><h2>手动添加食材</h2><button class="close-button" data-action="close-overlay">${icon('x')}</button></div><div class="modal-body"><div class="form-grid"><div class="field full"><label for="add-name">食材名称</label><input id="add-name" placeholder="例如：生菜" autofocus /></div><div class="field"><label for="add-category">分类</label><input id="add-category" placeholder="蔬菜" /></div><div class="field"><label for="add-qty">数量</label><input id="add-qty" type="number" min="1" value="1" /></div><div class="field full"><label for="add-expiry">到期日期</label><input id="add-expiry" type="date" value="${isoIn(7)}" /></div></div></div><div class="modal-foot"><button class="button ghost" data-action="close-overlay">取消</button><button class="button primary" data-action="confirm-manual-add">${icon('plus')} 加入库存</button></div></div>`,true);
+  const choices = Object.entries(foodCatalog).map(([id,[name]])=>`<option value="${id}">${name}</option>`).join('');
+  const suggestions = [...state.foodMemory.map(entry=>entry.name),...Object.values(foodCatalog).map(([name])=>name)];
+  openOverlay(`<div class="modal" style="max-width:520px"><div class="modal-head"><h2>手动添加食材</h2>
+    <button class="close-button" data-action="close-overlay">${icon('x')}</button></div>
+    <div class="modal-body"><div class="form-grid">
+      <div class="field full"><label for="add-name">食材名称</label>
+        <input id="add-name" list="food-suggestions" placeholder="例如：生菜" autofocus />
+        <datalist id="food-suggestions">${suggestions.map(name=>`<option value="${escapeHtml(name)}"></option>`).join('')}</datalist></div>
+      <div class="field full"><label for="add-match">对应食材</label>
+        <select id="add-match"><option value="">未匹配</option>${choices}</select></div>
+      <div class="field"><label for="add-category">分类</label><input id="add-category" placeholder="蔬菜" /></div>
+      <div class="field"><label for="add-qty">数量</label><input id="add-qty" type="number" min="1" value="1" /></div>
+      <div class="field full"><label for="add-expiry">到期日期</label><input id="add-expiry" type="date" value="${isoIn(7)}" /></div>
+    </div></div><div class="modal-foot"><button class="button ghost" data-action="close-overlay">取消</button>
+      <button class="button primary" data-action="confirm-manual-add">${icon('plus')} 加入库存</button></div></div>`,true);
+  const input = document.querySelector('#add-name');
+  const match = document.querySelector('#add-match');
+  function updateFields() {
+    const [,category,unit] = foodCatalog[match.value] || ['', '', '份'];
+    document.querySelector('#add-category').value = category;
+    document.querySelector('[for="add-qty"]').textContent = `数量（${unit}）`;
+  }
+  match.onchange = updateFields;
+  input.oninput = () => {
+    match.value = catalogId(input.value,state.foodMemory) || '';
+    match.disabled = Boolean(catalogId(input.value));
+    updateFields();
+  };
 }
 
 function showItemMenu(id, source) {
@@ -373,6 +399,39 @@ function showItemMenu(id, source) {
   const r=source.getBoundingClientRect();
   const p=document.createElement('div'); p.className='popover'; p.style.top=`${Math.min(r.bottom+5,innerHeight-160)}px`; p.style.left=`${Math.max(8,Math.min(r.left-130,innerWidth-180))}px`;
   p.innerHTML=`<button data-action="consume-item" data-id="${id}">${icon('check')} 标记已吃完</button><button data-action="edit-expiry" data-id="${id}">${icon('calendar')} 修改到期日</button><button class="danger-text" data-action="remove-item" data-id="${id}">${icon('trash')} 移出库存</button>`; document.body.append(p);
+}
+
+function editExpiry(id) {
+  const item = state.inventory.find(entry => entry.id === id);
+  if (!item) return;
+  openOverlay(`<form id="expiry-form" class="modal" role="dialog" aria-modal="true" aria-labelledby="expiry-title">
+    <div class="modal-head">
+      <h2 id="expiry-title">修改到期日</h2>
+      <button class="close-button" type="button" data-action="close-overlay" aria-label="关闭">${icon('x')}</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="expiry-date">${escapeHtml(item.name)} · ${item.qty} ${escapeHtml(item.unit)}</label>
+        <input id="expiry-date" type="date" required max="9999-12-31" value="${escapeHtml(item.expiry || '')}" />
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="button ghost" data-action="close-overlay">取消</button>
+      <button type="submit" class="button primary">${icon('check')} 保存</button>
+    </div>
+  </form>`,true);
+  const input = document.querySelector('#expiry-date');
+  input.form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (item.expiry !== input.value) item.edited = Date.now();
+    item.expiry = input.value;
+    inventoryUpdate = null;
+    persist();
+    closeOverlay();
+    render();
+    toast(`${item.name}的到期日已更新为 ${item.expiry}`);
+  });
+  input.focus();
 }
 
 function recipeDetail(id, cooking=false) {
@@ -496,7 +555,7 @@ function handleAction(action, el, event) {
       finishInventoryUpdate(`已${action==='consume-item'?'吃完':'移出'}${item.name}`,[]);
       break;
     }
-    case 'edit-expiry': { const item=state.inventory.find(i=>i.id===el.dataset.id); document.querySelectorAll('.popover').forEach(p=>p.remove()); const value=prompt(`修改「${escapeHtml(item.name)}」的到期日期（YYYY-MM-DD）`,item.expiry); if(value&&/^\d{4}-\d{2}-\d{2}$/.test(value)){item.expiry=value;persist();render();toast('到期日期已更新');} break; }
+    case 'edit-expiry': editExpiry(el.dataset.id); break;
     case 'dismiss-reminder': { const item=state.inventory.find(i=>i.id===el.dataset.id); if(item) state.dismissedReminders.push(reminderKey(item,daysUntil(item.expiry))); persist(); showNotifications(); break; }
     case 'recipe-detail': recipeDetail(el.dataset.id); break;
     case 'start-cooking': recipeDetail(el.dataset.id,true); toast('烹饪模式已开启，跟着步骤来吧'); break;
@@ -518,7 +577,11 @@ function handleAction(action, el, event) {
       const name=document.querySelector('#add-name').value.trim(); if(!name){document.querySelector('#add-name').focus();return;}
       const input = document.querySelector('#add-qty');
       if (!input.reportValidity() || !input.value) { input.focus(); return; }
-      const foodId = catalogId(name);
+      const foodId = document.querySelector('#add-match').value || undefined;
+      if (!catalogId(name)) {
+        state.foodMemory = state.foodMemory.filter(entry=>normalizeName(entry.name)!==normalizeName(name));
+        if (foodId) state.foodMemory.unshift({name,foodId});
+      }
       const [,category,unit] = foodCatalog[foodId] || [name,'其他','份'];
       const batch = {id:`manual-${Date.now()}`,foodId,name,category:document.querySelector('#add-category').value.trim()||category,
         qty:input.valueAsNumber,unit,added:isoIn(0),expiry:document.querySelector('#add-expiry').value,location:'手动添加'};
@@ -529,8 +592,15 @@ function handleAction(action, el, event) {
   }
 }
 
+document.addEventListener('input', event => {
+  if (event.target.id !== 'recipe-query') return;
+  recipeQuery = event.target.value;
+  document.querySelector('.recipes-page .recipe-list').innerHTML = recipeResults();
+});
+
 document.addEventListener('click',(event)=>{
   const nav=event.target.closest('[data-nav]');
+  if (nav && state.route !== 'recipes') recipeQuery = '';
   if(nav){ inventoryUpdate=null; state.route=nav.dataset.nav; state.inventoryFilter='all'; state.inventoryQuery=''; document.querySelector('#global-search').value=''; closeOverlay(); render(); window.scrollTo({top:0,behavior:'smooth'}); return; }
   const actionEl=event.target.closest('[data-action]');
   if(actionEl){ handleAction(actionEl.dataset.action,actionEl,event); return; }
