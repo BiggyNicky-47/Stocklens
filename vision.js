@@ -48,7 +48,7 @@ function openScanner() {
         <form id="scan-review" hidden><div id="scan-items"></div><button class="button primary full" type="submit">确认并更新库存</button></form>
         <div class="scanner-device">
           <h3>摄像头来源</h3>
-          <button class="button secondary full" data-action="connect-scanner">${icon('bluetooth')} StockLens 配套摄像头</button>
+          <button class="button secondary full device-choice" data-action="connect-scanner"><img src="assets/cam-s1-white.png" width="36" height="31" alt="" /> 连接 CAM S1</button>
           <button class="button secondary full" data-action="phone-pair">${icon('bluetooth')} 蓝牙连接 Android 手机</button>
           <small>在备用 Android 手机打开 StockLens 摄像头伴侣。</small>
         </div>
@@ -127,7 +127,7 @@ function showFoodCounts(session, counts) {
   if (items.contains(document.activeElement)) return;
   items.innerHTML = Object.entries(counts).map(([id,count]) => {
     const [name,,unit] = foodCatalog[id];
-    return `<label class="food-count"><span><strong>${name}</strong><small>识别到 ${count} ${unit}</small></span><input aria-label="${name}数量" type="number" min="0" max="999" required value="${count}" data-food="${id}" /><span>${unit}</span></label>`;
+    return `<label class="food-count"><span class="food-count-name">${foodThumbnail({foodId:id},'food-emoji')}<span><strong>${name}</strong><small>识别到 ${count} ${unit}</small></span></span><input aria-label="${name}数量" type="number" min="0" max="999" required value="${count}" data-food="${id}" /><span>${unit}</span></label>`;
   }).join('');
   session.modal.querySelector('#scan-review').hidden = !items.childElementCount;
   scannerStatus(session,items.childElementCount ? '核对数量后，将更新这些食材的库存总数。' : '这张画面未识别到支持的食材。');

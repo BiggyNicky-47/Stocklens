@@ -2,6 +2,18 @@
 body { font-family:"Instrument Sans","PingFang SC","Microsoft YaHei",system-ui,sans-serif; }
 .page-heading h1 { font-size:32px; letter-spacing:0; }
 .sidebar { background:#fbfaf6; }
+.device-visual { background:#e9eeea; }
+.device-visual::before, .device-visual::after, .food-thumb::after { content:none; }
+.device-visual img { width:90px; height:62px; object-fit:contain; filter:drop-shadow(0 4px 6px #20352a29); }
+.device-detail .device-visual { height:128px; margin:14px 0; }
+.device-detail .device-visual img { width:132px; height:100px; }
+.food-thumb, .food-emoji { flex:none; overflow:hidden; color:#517260; background:#edf3ed; }
+.food-thumb img, .food-emoji img { display:block; width:100%; height:100%; object-fit:cover; }
+.food-thumb img[src$="produce-tomato.png"], .food-emoji img[src$="produce-tomato.png"] { width:80%; height:80%; object-fit:contain; }
+.food-thumb .icon, .food-emoji .icon { width:55%; height:55%; }
+.food-count-name { display:flex !important; gap:8px; align-items:center; }
+.device-choice { justify-content:flex-start; text-align:left; }
+.device-choice img { width:36px; height:31px; object-fit:contain; }
 .kitchen-banner {
   display:flex;
   align-items:end;

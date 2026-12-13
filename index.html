@@ -9,21 +9,21 @@
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="experience.css" />
     <link rel="stylesheet" href="studio.css" />
+    <link rel="stylesheet" href="pantry.css" />
     <link rel="stylesheet" href="launch.css" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="assets/stocklens-sensor.svg" />
-    <link rel="apple-touch-icon" href="assets/sensor-192.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/brand-bowl-32.png" />
+    <link rel="apple-touch-icon" href="assets/brand-bowl-192.png" />
   </head>
   <body>
     <div id="launch-screen" hidden>
-      <div class="launch-content"><div class="launch-scene" aria-hidden="true"><div class="launch-sensor"><div class="launch-signal"></div></div><div class="launch-fridge"><div class="launch-beam"></div></div></div><strong class="launch-name">StockLens</strong></div>
+      <object class="launch-scene" type="image/svg+xml" width="460" height="136" aria-label="StockLens 品牌开场动画" tabindex="-1"></object>
       <button class="launch-skip" type="button">跳过动画</button>
     </div>
     <div class="app-shell">
       <aside class="sidebar" aria-label="主导航">
         <button class="brand" data-nav="overview" aria-label="返回今日概览">
-          <span class="brand-mark brand-sensor" aria-hidden="true"></span>
-          <span class="brand-copy"><strong>StockLens</strong><small>SMART PANTRY</small></span>
+          <span class="brand-copy"><img class="nav-primary-logo" src="assets/stocklens-primary.svg" alt="StockLens" /><small>厨棱</small></span>
         </button>
 
         <nav class="side-nav">
@@ -38,11 +38,11 @@
         <button class="device-card device-shortcut" type="button" data-action="open-scanner">
           <div class="device-card-top">
             <span class="camera-dot"><span></span></span>
-            <span><strong>食材识别</strong><small>摄像头与库存</small></span>
+            <span><strong>CAM S1</strong><small>打开食材识别</small></span>
             <span data-icon="arrow"></span>
           </div>
           <div class="device-visual" aria-hidden="true">
-            <span data-icon="camera"></span>
+            <img src="assets/cam-s1-white.png" alt="" width="90" height="68" />
           </div>
         </button>
 
@@ -56,7 +56,7 @@
       <div class="main-column">
         <header class="topbar">
           <button class="mobile-brand brand" data-nav="overview" aria-label="返回今日概览">
-            <span class="brand-mark brand-sensor" aria-hidden="true"></span><strong>StockLens</strong>
+            <img class="nav-primary-logo" src="assets/stocklens-primary.svg" alt="StockLens" />
           </button>
           <div class="search-box">
             <span data-icon="search"></span>
@@ -76,15 +76,15 @@
 
       <nav class="mobile-nav" aria-label="移动端主导航">
         <button class="active" data-nav="overview"><span data-icon="home"></span><small>首页</small></button>
-        <button data-nav="inventory"><span data-icon="package"></span><small>库存</small></button>
-        <button class="scan-fab" data-action="open-scanner" aria-label="识别食材"><span data-icon="scan"></span></button>
-        <button data-nav="recipes"><span data-icon="sparkles"></span><small>食谱</small></button>
-        <button data-nav="family"><span data-icon="users"></span><small>家庭</small></button>
+        <button data-nav="inventory"><span data-icon="fridge"></span><small>冰箱</small></button>
+        <button data-nav="recipes"><span data-icon="chef"></span><small>食谱</small></button>
+        <button data-nav="family"><span data-icon="user"></span><small>家庭</small></button>
       </nav>
     </div>
 
     <div id="overlay-root"></div>
     <div id="toast-root" class="toast-root" aria-live="polite"></div>
+    <script src="ingredient-images.js"></script>
     <script src="recipes.js"></script>
     <script src="vision.js"></script>
     <script src="devices.js"></script>

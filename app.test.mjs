@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const context = vm.createContext({});
-for (const file of ['devices.js', 'vision.js', 'recipes.js']) {
+for (const file of ['devices.js', 'vision.js', 'recipes.js', 'ingredient-images.js']) {
   vm.runInContext(readFileSync(new URL(file, import.meta.url), 'utf8'), context);
 }
 
@@ -33,5 +33,15 @@ test('each recipe has its own image and a source', () => {
     assert.ok(markup.includes(`src="${path}"`));
     assert.equal(readFileSync(new URL(path, import.meta.url)).readUInt16BE(0), 0xffd8);
     assert.equal(new URL(source[1]).protocol, 'https:');
+  }
+});
+
+test('each supported ingredient has a distinct local thumbnail', () => {
+  const paths = vm.runInContext('Object.keys(foodCatalog).concat("cheese").map(id => ingredientImagePaths[id])', context);
+  assert.equal(new Set(paths).size, paths.length);
+  for (const path of paths) {
+    assert.ok(path, 'ingredient has a thumbnail path');
+    const signature = readFileSync(new URL(path, import.meta.url)).readUInt16BE(0);
+    assert.equal(signature, path.endsWith('.png') ? 0x8950 : 0xffd8);
   }
 });

@@ -1,8 +1,14 @@
-const appCache = 'stocklens-shell-v4';
+importScripts('./ingredient-images.js');
+
+const appCache = 'stocklens-shell-v14';
 const shell = [
-  './','./index.html','./styles.css','./experience.css','./studio.css','./launch.css','./launch.js',
-  './app.js','./recipes.js','./vision.js','./devices.js','./manifest.webmanifest',
-  './assets/stocklens-sensor.svg','./assets/sensor-192.png','./assets/sensor-512.png','./assets/kitchen.jpg',
+  './assets/stocklens-primary.svg',
+  './','./index.html','./styles.css','./experience.css','./studio.css','./pantry.css','./launch.css','./launch.js',
+  './app.js','./recipes.js','./vision.js','./devices.js','./manifest.webmanifest','./assets/launch-primary.svg',
+  './assets/brand-bowl-32.png','./assets/brand-bowl-192.png','./assets/brand-bowl-512.png',
+  './assets/cam-s1-white.png','./assets/kitchen.jpg',
+  './ingredient-images.js',
+  ...Object.values(ingredientImagePaths).map(path => `./${path}`),
   './assets/tomato-chicken.jpg','./assets/spicy-tofu-eggs.jpg','./assets/spicy-salmon.jpg',
   './assets/salmon-bowl.jpg','./assets/tomato-tofu.jpg','./assets/chicken-broccoli.jpg',
   './assets/blueberry-yogurt.jpg','./assets/avocado-egg.jpg','./assets/cheese-omelet.jpg'
